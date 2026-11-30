@@ -174,7 +174,6 @@ func TestSetupFlow(t *testing.T) {
 
 	// Setup works once: the form is closed after the squadron exists.
 	wantStatus(t, c.get("/setup"), 403)
-	tok = scrapeCSRF(t, c.get("/login"))
 	if strings.Contains(body(c.get("/login")), "/setup") {
 		t.Error("login page still links to the closed setup form")
 	}
