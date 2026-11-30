@@ -11,7 +11,7 @@ const goodKey = "0123456789abcdef0123456789abcdef"
 // independent of the machine they run on.
 func env(t *testing.T, set map[string]string) {
 	t.Helper()
-	for _, k := range []string{"PORT", "DB_PATH", "BASE_URL", "SESSION_KEY", "COOKIE_SECURE", "CLAIM_DOMAIN",
+	for _, k := range []string{"PORT", "DB_PATH", "BASE_URL", "SESSION_KEY", "COOKIE_SECURE",
 		"SITE_DOMAIN", "ISSUE_EMAIL", "SKIP_EMAIL_VERIFICATION", "MAIL_PROVIDER", "SES_REGION", "ALLOW_LOG_MAIL", "MASTER_ADMIN_RESET_2FA", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM"} {
 		t.Setenv(k, "")
 	}
@@ -35,7 +35,7 @@ func TestLoadDefaultsAreSecure(t *testing.T) {
 	if c.SkipEmailVerification {
 		t.Error("SKIP_EMAIL_VERIFICATION must default to false")
 	}
-	if c.Port != "8080" || c.DBPath != "/data/rafactools.db" || c.ClaimDomain != "rafac.mod.gov.uk" || c.SMTPPort != 587 {
+	if c.Port != "8080" || c.DBPath != "/data/rafactools.db" || c.SMTPPort != 587 {
 		t.Errorf("unexpected defaults: %+v", c)
 	}
 	if c.HasSMTP() {

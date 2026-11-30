@@ -35,7 +35,7 @@ func (s *server) setupOpen(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *server) setupForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "setup", "Create account", map[string]any{"ClaimDomain": s.Auth.ClaimDomain()})
+	s.render(w, r, "setup", "Create account", map[string]any{"Domain": auth.RAFACDomain})
 }
 
 func (s *server) setupSubmit(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +45,7 @@ func (s *server) setupSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	fail := func(msg string) {
 		s.render(w, r, "setup", "Create account", map[string]any{
-			"ClaimDomain": s.Auth.ClaimDomain(),
+			"Domain": auth.RAFACDomain,
 			"Error":       msg,
 		})
 	}

@@ -16,7 +16,7 @@ func newTestService(t *testing.T) *Service {
 		t.Fatalf("open db: %v", err)
 	}
 	t.Cleanup(func() { database.Close() })
-	return NewService(database, "test-session-key", false, "rafac.mod.gov.uk", true)
+	return NewService(database, "test-session-key", false, true)
 }
 
 func TestLastOwnerCannotBeRemovedOrDemoted(t *testing.T) {

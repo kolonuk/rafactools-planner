@@ -21,7 +21,6 @@ type Config struct {
 	BasePath     string // path component of BaseURL (e.g. "/rafactools"), derived — see Load
 	SessionKey   string // HMAC secret for CSRF tokens; also seeds cookie signing
 	CookieSecure bool
-	ClaimDomain  string // email domain allowed to create the first account, e.g. "rafac.mod.gov.uk"
 
 	// SkipEmailVerification marks every new account as verified immediately,
 	// skipping the confirmation-email step entirely — for dev only. Real
@@ -101,7 +100,6 @@ func Load() (Config, error) {
 		BaseURL:      getenv("BASE_URL", "http://localhost:8080"),
 		SessionKey:   os.Getenv("SESSION_KEY"),
 		CookieSecure: getenvBool("COOKIE_SECURE", true),
-		ClaimDomain:  getenv("CLAIM_DOMAIN", "rafac.mod.gov.uk"),
 
 		SkipEmailVerification:    getenvBool("SKIP_EMAIL_VERIFICATION", false),
 		MasterAdminEmail:         strings.TrimSpace(os.Getenv("MASTER_ADMIN_EMAIL")),

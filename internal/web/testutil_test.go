@@ -70,14 +70,13 @@ func newAppWithDocs(t *testing.T, lib *docs.Library, tweak ...func(*config.Confi
 	setClock(t, time.Date(1999, 12, 15, 12, 0, 0, 0, time.UTC))
 	cfg := config.Config{
 		SessionKey:  "test-session-key-0123456789abcdef0123",
-		ClaimDomain: "rafac.mod.gov.uk",
 		BaseURL:     "http://example.test",
 	}
 	for _, f := range tweak {
 		f(&cfg)
 	}
 	a := &testApp{t: t, db: database, cfg: cfg, mail: &recordingMail{}}
-	a.auth = auth.NewService(database, cfg.SessionKey, cfg.CookieSecure, cfg.ClaimDomain, cfg.SkipEmailVerification)
+	a.auth = auth.NewService(database, cfg.SessionKey, cfg.CookieSecure, cfg.SkipEmailVerification)
 	a.store = programme.NewStore(database)
 	a.settings, err = settings.New(database, cfg.SessionKey, config.MailKeys, []string{"SMTP_PASS"})
 	if err != nil {

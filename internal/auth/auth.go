@@ -100,20 +100,20 @@ type Service struct {
 	db                    *sql.DB
 	sessionKey            []byte
 	secure                bool
-	claimDomain           string
 	skipEmailVerification bool
 	totp                  totpGuard // wrong-code counter for two-step sign-in
 }
 
-func NewService(db *sql.DB, sessionKey string, cookieSecure bool, claimDomain string, skipEmailVerification bool) *Service {
+func NewService(db *sql.DB, sessionKey string, cookieSecure bool, skipEmailVerification bool) *Service {
 	return &Service{
 		db: db, sessionKey: []byte(sessionKey), secure: cookieSecure,
-		claimDomain: claimDomain, skipEmailVerification: skipEmailVerification,
+		skipEmailVerification: skipEmailVerification,
 	}
 }
 
 func (s *Service) CookieSecure() bool  { return s.secure }
-func (s *Service) ClaimDomain() string { return s.claimDomain }
+// RAFACDomain is the email domain the first account must use.
+const RAFACDomain = "rafac.mod.gov.uk"
 
 // SetupOpen reports whether the site still has no squadron, which is the only
 // time CreateFirstAccount works. The hidden master-admin squadron does not count.
@@ -137,7 +137,7 @@ func (s *Service) CreateFirstAccount(email, password, number, squadronName strin
 // tests, which need several squadrons to check that they stay apart.
 func (s *Service) createOwner(email, password, number, squadronName string, onlyFirst bool) (userID int64, token string, err error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	if !emailOnDomain(email, s.claimDomain) {
+	if !emailOnDomain(email, RAFACDomain) {
 		return 0, "", ErrEmailDomainNotAllowed
 	}
 	number = strings.TrimSpace(number)
