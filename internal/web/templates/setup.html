@@ -1,10 +1,13 @@
 {{define "content"}}
-<h1>Claim your squadron</h1>
-<p class="muted">The first signup for a squadron creates it. Use your <code>snco.&lt;number&gt;@{{.ClaimDomain}}</code>
-  or <code>oc.&lt;number&gt;@{{.ClaimDomain}}</code> address — that's where the squadron number comes from.
+<h1>Create account</h1>
+<p class="muted">This creates your squadron and its first owner account. It works once: after that, everyone else joins by invite.
+  Use your RAFAC email address (it must end in <code>@{{.ClaimDomain}}</code>).
   Already have an account? <a href="{{url "/login"}}">Log in</a>.</p>
-<form method="post" action="{{url "/claim"}}" class="card">
+<form method="post" action="{{url "/setup"}}" class="card">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>Squadron number
+    <input type="text" name="squadron_number" required inputmode="numeric" pattern="[0-9]{1,8}" maxlength="8" placeholder="1234">
+  </label>
   <label>Squadron display name
     <input type="text" name="squadron_name" placeholder="1234 (Sample Town) Squadron">
   </label>
@@ -12,12 +15,12 @@
     <input type="text" name="display_name" maxlength="80" autocomplete="name">
   </label>
   <label>Email
-    <input type="email" name="email" required placeholder="snco.1234@{{.ClaimDomain}}">
+    <input type="email" name="email" required placeholder="name@{{.ClaimDomain}}">
   </label>
   <label>Password
     <input type="password" name="password" required minlength="12">
   </label>
   {{template "turnstile" .}}
-  <button type="submit">Claim squadron</button>
+  <button type="submit">Create account</button>
 </form>
 {{end}}

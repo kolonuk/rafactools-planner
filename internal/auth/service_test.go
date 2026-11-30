@@ -2,6 +2,7 @@ package auth
 
 import (
 	"database/sql"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -39,30 +40,54 @@ func claimVerified(t *testing.T, s *Service, number string) (email string, userI
 	return email, id
 }
 
-func TestParseClaimEmailEdgeCases(t *testing.T) {
+func TestEmailOnDomain(t *testing.T) {
 	for _, tc := range []struct {
-		in     string
-		number string
-		ok     bool
+		in string
+		ok bool
 	}{
-		{"  OC.12@RAFAC.MOD.GOV.UK  ", "12", true},     // trimmed + case-folded
-		{"oc.0@rafac.mod.gov.uk", "0", true},           // zero is a number
-		{"oc.12@rafac.mod.gov.uk.evil.com", "", false}, // suffix attack
-		{"oc.12@evil.com@rafac.mod.gov.uk", "", false}, // last @ wins, local part has @
-		{"x@oc.12@rafac.mod.gov.uk", "", false},        // local part "x@oc.12"
-		{"oc.12\n@rafac.mod.gov.uk", "", false},        // newline in local part
-		{"oc.12\r\nBcc:x@rafac.mod.gov.uk", "", false}, // header injection shape
-		{"oc.１２@rafac.mod.gov.uk", "", false},          // fullwidth digits are not [0-9]
-		{"oc.-1@rafac.mod.gov.uk", "", false},
-		{"oc..12@rafac.mod.gov.uk", "", false},
-		{"snco.12.13@rafac.mod.gov.uk", "", false},
-		{"@rafac.mod.gov.uk", "", false},
-		{"", "", false},
+		{"  Any.Name@RAFAC.MOD.GOV.UK  ", true}, // trimmed + case-folded
+		{"oc.12@rafac.mod.gov.uk", true},
+		{"oc.12@rafac.mod.gov.uk.evil.com", false}, // suffix attack
+		{"oc.12@evil.com@rafac.mod.gov.uk", false}, // last @ wins, local part has @
+		{"oc.12\n@rafac.mod.gov.uk", false},        // newline in local part
+		{"oc.12\r\nBcc:x@rafac.mod.gov.uk", false}, // header injection shape
+		{"someone@gmail.com", false},
+		{"@rafac.mod.gov.uk", false},
+		{"", false},
 	} {
-		n, ok := ParseClaimEmail(tc.in, testDomain)
-		if ok != tc.ok || n != tc.number {
-			t.Errorf("ParseClaimEmail(%q) = (%q,%v), want (%q,%v)", tc.in, n, ok, tc.number, tc.ok)
+		if got := emailOnDomain(tc.in, testDomain); got != tc.ok {
+			t.Errorf("emailOnDomain(%q) = %v, want %v", tc.in, got, tc.ok)
 		}
+	}
+}
+
+func TestCreateFirstAccount(t *testing.T) {
+	s, d := newService(t, true)
+	if open, err := s.SetupOpen(); err != nil || !open {
+		t.Fatalf("SetupOpen on an empty site = %v, %v; want true", open, err)
+	}
+	if _, _, err := s.CreateFirstAccount("someone@gmail.com", goodPW, "1234", ""); err != ErrEmailDomainNotAllowed {
+		t.Errorf("non-RAFAC address: err = %v, want ErrEmailDomainNotAllowed", err)
+	}
+	for _, bad := range []string{"", "12a", "123456789", "-1"} {
+		if _, _, err := s.CreateFirstAccount("a.b@"+testDomain, goodPW, bad, ""); err != ErrSquadronNumberInvalid {
+			t.Errorf("number %q: err = %v, want ErrSquadronNumberInvalid", bad, err)
+		}
+	}
+	if rowCount(t, d, "squadrons") != 0 {
+		t.Fatal("a refused setup left a squadron behind")
+	}
+	if _, _, err := s.CreateFirstAccount("a.b@"+testDomain, goodPW, "1234", "Test Sqn"); err != nil {
+		t.Fatalf("first account: %v", err)
+	}
+	if open, _ := s.SetupOpen(); open {
+		t.Error("SetupOpen is still true after the squadron was created")
+	}
+	if _, _, err := s.CreateFirstAccount("c.d@"+testDomain, goodPW, "4321", ""); err != ErrSetupClosed {
+		t.Errorf("second setup: err = %v, want ErrSetupClosed", err)
+	}
+	if n := rowCount(t, d, "squadrons"); n != 1 {
+		t.Errorf("squadrons = %d, want 1", n)
 	}
 }
 
@@ -95,8 +120,8 @@ func TestClaimSquadron(t *testing.T) {
 	})
 
 	t.Run("duplicate squadron", func(t *testing.T) {
-		if _, _, err := s.ClaimSquadron("snco.1@"+testDomain, goodPW, ""); err != ErrSquadronTaken {
-			t.Errorf("err = %v, want ErrSquadronTaken", err)
+		if _, _, err := s.ClaimSquadron("snco.1@"+testDomain, goodPW, ""); err != ErrSetupClosed {
+			t.Errorf("err = %v, want ErrSetupClosed", err)
 		}
 	})
 
@@ -130,8 +155,8 @@ func rowCount(t *testing.T, d *sql.DB, table string) int {
 	return n
 }
 
-// Many people racing to claim the same squadron: exactly one must win.
-func TestClaimSquadronIsRaceSafe(t *testing.T) {
+// Many people racing to set the site up: exactly one must win.
+func TestCreateFirstAccountIsRaceSafe(t *testing.T) {
 	s, d := newService(t, true)
 	var wg sync.WaitGroup
 	results := make(chan error, 8)
@@ -139,8 +164,7 @@ func TestClaimSquadronIsRaceSafe(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			prefix := []string{"oc", "snco"}[i%2]
-			_, _, err := s.ClaimSquadron(prefix+".77@"+testDomain, goodPW, "")
+			_, _, err := s.CreateFirstAccount(fmt.Sprintf("person.%d@%s", i, testDomain), goodPW, fmt.Sprintf("%d", 70+i), "")
 			results <- err
 		}(i)
 	}
@@ -150,7 +174,7 @@ func TestClaimSquadronIsRaceSafe(t *testing.T) {
 	for err := range results {
 		if err == nil {
 			wins++
-		} else if err != ErrSquadronTaken && err != ErrEmailTaken {
+		} else if err != ErrSetupClosed {
 			t.Errorf("unexpected error: %v", err)
 		}
 	}

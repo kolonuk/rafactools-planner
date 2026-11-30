@@ -31,7 +31,7 @@ The top of the **Instructors** page lists every active member of the squadron as
 entry**. They cannot be edited or removed here, because they come from the squadron's members:
 the person changes their name under *Your details*, and owners manage members in
 [squadron settings](squadron-settings). Inactive members are not listed. People who have a
-login can be given their name when they claim the squadron or accept an invitation.
+login can be given their name when they create the first account or accept an invitation.
 
 ## The instructor list
 

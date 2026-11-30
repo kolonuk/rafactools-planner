@@ -12,7 +12,7 @@ const goodKey = "0123456789abcdef0123456789abcdef"
 func env(t *testing.T, set map[string]string) {
 	t.Helper()
 	for _, k := range []string{"PORT", "DB_PATH", "BASE_URL", "SESSION_KEY", "COOKIE_SECURE", "CLAIM_DOMAIN",
-		"SITE_DOMAIN", "ISSUE_EMAIL", "SKIP_EMAIL_VERIFICATION", "MAIL_PROVIDER", "SES_REGION", "ALLOW_LOG_MAIL", "DISABLE_SIGNUPS", "MASTER_ADMIN_RESET_2FA", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM"} {
+		"SITE_DOMAIN", "ISSUE_EMAIL", "SKIP_EMAIL_VERIFICATION", "MAIL_PROVIDER", "SES_REGION", "ALLOW_LOG_MAIL", "MASTER_ADMIN_RESET_2FA", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_FROM"} {
 		t.Setenv(k, "")
 	}
 	// Mail is configured unless a test says otherwise: Load refuses to run
@@ -28,9 +28,6 @@ func TestLoadDefaultsAreSecure(t *testing.T) {
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if c.DisableSignups {
-		t.Error("DISABLE_SIGNUPS must default to false")
 	}
 	if !c.CookieSecure {
 		t.Error("COOKIE_SECURE must default to true")
@@ -112,14 +109,6 @@ func TestLoadParsing(t *testing.T) {
 	c, _ = Load()
 	if c.SkipEmailVerification {
 		t.Error("typo in SKIP_EMAIL_VERIFICATION enabled the bypass")
-	}
-}
-
-func TestLoadDisableSignups(t *testing.T) {
-	env(t, map[string]string{"SESSION_KEY": goodKey, "DISABLE_SIGNUPS": "true"})
-	c, err := Load()
-	if err != nil || !c.DisableSignups {
-		t.Fatalf("DisableSignups=%v err=%v", c.DisableSignups, err)
 	}
 }
 

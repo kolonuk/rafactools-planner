@@ -41,7 +41,6 @@ changed:
 | Sessions | Also when each was last used, updated at most every five minutes. |
 | Time off | A name, dates and an optional note for each period an instructor is away, and who typed it in. Every member of the squadron can see it. It is never in the PDF, the PNG or the calendar. See [time off](time-off). |
 | Your squadron's activities | A list of activity titles, shown to your squadron only. |
-| Moves between squadrons | Who asked, which two squadrons, the role chosen and how it ended, with a hash of the link emailed to the person. Both squadrons' security logs record each step: see [moving your login](account-transfer). |
 | Bank holidays | The government's published list of UK bank holidays (dates and names only). The site fetches it about once a month; nothing about your squadron or people is sent. |
 | Calendar record | The dates of parade nights the calendar has shown, so that a night taken out can be sent as cancelled until its date has passed. |
 | Reminders | The dates of parade nights already reminded about, kept for a week after the date. |
@@ -67,8 +66,8 @@ signing in. They describe how the planner works and contain no squadron data.
 The source code is public too, so the planner's security rests on its design and on your
 secrets (such as the signing key and passwords), never on how it works being hidden.
 
-**Your squadron's data** is visible only to signed-in members of the same squadron, with one exception you control: an owner can make a [public link](public-sharing) that shows the months an editor has published, as a calendar and a PDF without the requirements tracker. Every page and every change is
-checked against the signed-in person's squadron, so another squadron cannot
+**Your squadron's data** is visible only to the signed-in members of the squadron, with one exception you control: an owner can make a [public link](public-sharing) that shows the months an editor has published, as a calendar and a PDF without the requirements tracker. Every page and every change is
+checked against the signed-in person's account, so someone without one cannot
 open or alter your programmes, even by guessing addresses. People running the
 site can read the database.
 
@@ -102,7 +101,7 @@ See [configuration](operators-configuration).
   websites making your browser submit changes.
 - **Cookies** are marked HTTP-only and same-site; they are also marked secure
   (HTTPS only) on a correctly configured site.
-- **Rate limiting:** the login, claim, invite and password reset pages share a
+- **Rate limiting:** the login, setup, invite and password reset pages share a
   limit of 20 attempts per address in five minutes. After that they answer `Too many attempts` until the
   window passes.
 - **Scripts:** the site tells the browser to run only scripts that come from
@@ -115,12 +114,12 @@ See [configuration](operators-configuration).
 
 ## Human check (optional)
 
-When the operator sets `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`, the login, claim, accept-invite and
+When the operator sets `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`, the login, setup, accept-invite and
 delete-squadron forms require a [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
 check. The server sends the check result and the visitor's address to Cloudflare to verify it, and
 refuses the request if verification fails, times out (5 seconds) or cannot be reached. Only then are
 Cloudflare's scripts allowed by the page's content security policy. It reduces automated
-sign-up and password guessing; it does not replace the password, the rate limits or the email check.
+account creation and password guessing; it does not replace the password, the rate limits or the email check.
 With the keys unset, none of this applies.
 
 ## What it does not do

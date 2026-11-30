@@ -75,10 +75,6 @@ See [roles and invites](roles-and-invites).
 
 The **Pending invites** table shows when each invitation was last emailed and when it ends. **Send again** emails the same link again with a fresh seven days (not more often than every 10 minutes); **Revoke** cancels it. See [roles and invites](roles-and-invites).
 
-## Moves between squadrons
-
-**Moves between squadrons** lists the people waiting to join your squadron (an owner chooses the role and accepts, or declines) and your members moving away (an owner can cancel). In the Members list, **Move to squadron…** asks for a member with a personal email address to move; they must agree first. See [moving your login](account-transfer) for the whole process.
-
 ## Security log
 
 At the bottom of the page the **Security log** lists the newest 100 events of the last year. Each line

@@ -134,24 +134,23 @@ func TestExpiredSessionIsRejectedAndPurged(t *testing.T) {
 	}
 }
 
-func TestClaimFlow(t *testing.T) {
+func TestSetupFlow(t *testing.T) {
 	a := newApp(t)
 	c := a.anon()
 	post := func(email, pw string) *http.Response {
-		tok := scrapeCSRF(t, c.get("/claim"))
-		return c.postRaw("/claim", url.Values{"csrf": {tok}, "email": {email}, "password": {pw}, "squadron_name": {"Test Sqn"}})
+		tok := scrapeCSRF(t, c.get("/setup"))
+		return c.postRaw("/setup", url.Values{"csrf": {tok}, "email": {email}, "password": {pw}, "squadron_number": {"555"}, "squadron_name": {"Test Sqn"}})
 	}
 
 	for _, tc := range map[string]struct{ email, pw string }{
 		"wrong domain":   {"oc.555@gmail.com", testPassword},
-		"wrong prefix":   {"cadet.555@rafac.mod.gov.uk", testPassword},
 		"short password": {"oc.555@rafac.mod.gov.uk", "short"},
 	} {
 		resp := post(tc.email, tc.pw)
 		wantStatus(t, resp, 200) // re-rendered form with an error, not a redirect
 	}
 	if n := count(t, a.db, `SELECT COUNT(*) FROM squadrons`); n != 0 {
-		t.Fatalf("invalid claims created %d squadrons", n)
+		t.Fatalf("invalid setups created %d squadrons", n)
 	}
 
 	resp := post("oc.555@rafac.mod.gov.uk", testPassword)
@@ -173,21 +172,26 @@ func TestClaimFlow(t *testing.T) {
 	tok = scrapeCSRF(t, c.get("/login"))
 	wantRedirect(t, c.postRaw("/login", url.Values{"csrf": {tok}, "email": {"oc.555@rafac.mod.gov.uk"}, "password": {testPassword}}), "/")
 
-	// A squadron number can only be claimed once, even from another address.
-	resp = post("snco.555@rafac.mod.gov.uk", testPassword)
-	if body := body(resp); !strings.Contains(body, "already been claimed") {
-		t.Errorf("duplicate claim not refused: %.200s", body)
+	// Setup works once: the form is closed after the squadron exists.
+	wantStatus(t, c.get("/setup"), 403)
+	if strings.Contains(body(c.get("/login")), "/setup") {
+		t.Error("login page still links to the closed setup form")
+	}
+	tok = scrapeCSRF(t, c.get("/login"))
+	wantStatus(t, c.postRaw("/setup", url.Values{"csrf": {tok}, "email": {"someone.else@rafac.mod.gov.uk"}, "password": {testPassword}, "squadron_number": {"556"}}), 403)
+	if n := count(t, a.db, `SELECT COUNT(*) FROM squadrons`); n != 1 {
+		t.Errorf("squadrons = %d after a refused second setup, want 1", n)
 	}
 }
 
-func TestClaimRedirectEscapesEmail(t *testing.T) {
+func TestSetupRedirectEscapesEmail(t *testing.T) {
 	// The email is reflected into a redirect query string; nothing in it may
-	// be able to start a new parameter. (Only well-formed claim addresses
-	// get this far, so assert the escaping on the one that does.)
+	// be able to start a new parameter. (Only RAFAC addresses get this far,
+	// so assert the escaping on the one that does.)
 	a := newApp(t)
 	c := a.anon()
-	tok := scrapeCSRF(t, c.get("/claim"))
-	resp := c.postRaw("/claim", url.Values{"csrf": {tok}, "email": {"oc.7@rafac.mod.gov.uk"}, "password": {testPassword}})
+	tok := scrapeCSRF(t, c.get("/setup"))
+	resp := c.postRaw("/setup", url.Values{"csrf": {tok}, "email": {"oc.7@rafac.mod.gov.uk"}, "password": {testPassword}, "squadron_number": {"7"}})
 	loc := resp.Header.Get("Location")
 	if strings.Contains(loc, "@") {
 		t.Errorf("redirect %q contains an unescaped @", loc)
@@ -197,8 +201,8 @@ func TestClaimRedirectEscapesEmail(t *testing.T) {
 func TestSkipEmailVerificationDevMode(t *testing.T) {
 	a := newApp(t, func(c *config.Config) { c.SkipEmailVerification = true })
 	c := a.anon()
-	tok := scrapeCSRF(t, c.get("/claim"))
-	wantRedirect(t, c.postRaw("/claim", url.Values{"csrf": {tok}, "email": {"oc.9@rafac.mod.gov.uk"}, "password": {testPassword}}), "/login?claimed=1")
+	tok := scrapeCSRF(t, c.get("/setup"))
+	wantRedirect(t, c.postRaw("/setup", url.Values{"csrf": {tok}, "email": {"oc.9@rafac.mod.gov.uk"}, "password": {testPassword}, "squadron_number": {"9"}}), "/login?created=1")
 	if n := count(t, a.db, `SELECT COUNT(*) FROM email_verifications`); n != 0 {
 		t.Errorf("dev mode created %d verification tokens", n)
 	}

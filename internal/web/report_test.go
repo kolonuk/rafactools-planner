@@ -137,7 +137,7 @@ func TestReportLinkAndScriptAppearOnEveryKindOfPage(t *testing.T) {
 	owner := app.login(app.owner("1701"))
 	for name, resp := range map[string]*http.Response{
 		"login":     app.anon().get("/login"),
-		"claim":     app.anon().get("/claim"),
+		"privacy":   app.anon().get("/privacy"),
 		"dashboard": owner.get("/"),
 		"docs":      owner.get("/docs/next/"),
 		"account":   owner.get("/account"),
