@@ -17,7 +17,7 @@ version-footer feature itself) were pushed directly to `main`, not through
 PRs, so they have no PR number to key off — summarized below as a single
 baseline instead of per-entry.
 
-## Unreleased
+## 1.20
 
 - **chore**: the privacy page, the licence link and "Report a problem" are removed, along with `ISSUE_EMAIL` and `ISSUE_MASKING`.
 
