@@ -306,21 +306,10 @@ test("the instructors page lists people with a login as fixed entries", async ()
 
 test("no page scrolls sideways on a phone", async () => {
   await page.setViewportSize({ width: 390, height: 800 });
-  for (const path of ["/", "/instructors", "/account", "/squadron", "/report", "/privacy", "/docs"]) {
+  for (const path of ["/", "/instructors", "/account", "/squadron", "/docs"]) {
     await page.goto(path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-});
-
-test("Report a problem is offered on every page and the form has its options", async () => {
-  await page.goto("/");
-  await expect(page.locator("a.report-button")).toBeVisible();
-  await page.click("a.report-button");
-  // The link goes straight to the form: no prompt in between.
-  await expect(page).toHaveURL(/\/report/);
-  await expect(page.locator('select[name="category"] option')).not.toHaveCount(0);
-  await expect(page.locator('select[name="category"]')).toContainText("An idea or a missing feature");
-  await expect(page.locator('select[name="severity"]')).toBeVisible();
 });

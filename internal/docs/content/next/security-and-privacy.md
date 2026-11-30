@@ -14,7 +14,6 @@ changed:
   - 1.9: The security log also records sign-ins and password changes; owners can download it and are emailed when the master admin looks at their squadron.
   - 1.9: The site's email password can be saved on the website by the master admin; it is stored encrypted.
   - 1.9: Added a privacy notice page, a security log for owners, the list of places you are signed in, deleting a squadron, and two-step sign-in for the master admin.
-  - 1.9: Added Report a problem, which can email a screenshot and recent activity to the site's operators.
   - 1.9: Documented the optional master admin, who can view any squadron read-only.
   - 1.9: Added the optional displayed name and the instructor list (name and rank only).
   - 1.9: The rate limit now uses the address the proxy saw, so it cannot be dodged by sending a fake forwarding header.
@@ -34,7 +33,6 @@ changed:
 | Email settings | If the master admin saves them on the website: the mail server, login, sender and password. The password is **encrypted** (with a key derived from the site's signing key) and never shown again. |
 | Security log | When the master admin looks at a squadron; sign-ins and wrong passwords for an existing account; password changes and resets; signing out other sessions; and invites, role changes, removals and settings changes: who, what and when (never a password). Kept for a year; owners can read and download their squadron's. |
 | Password reset requests | A SHA-256 hash of the emailed link, who it is for, and when it expires (1 hour). Deleted when used or replaced. |
-| Problem reports | **Not stored.** A report you send is emailed to the site's operators, and the server briefly remembers your last 20 requests (method, path and result code only, in memory) so that a report can include them. See [report a problem](report-a-problem). |
 | Names | The name each person chooses to display (optional), and your squadron's instructor list: a name and a rank each, no contact details. |
 | Programmes | Everything you type: activities, instructor names, notes, closures, weekend notes. |
 | Activity suggestions | The name of each activity a cadet typed into the squadron's suggestion form, and when. No name, address or other detail of the sender is kept or asked for. The form sits behind a long secret link the owner can replace or turn off, is rate limited and refuses a filled-in trap field. See [activities](activities). |
@@ -56,8 +54,6 @@ is set up with: confirmation, invitation and password reset emails, temporary pa
 **Do not put information in the planner that you would not be happy to see on
 a printed noticeboard.** Check what your unit's rules allow before entering
 names, medical notes or contact details.
-
-The same facts are on the public [privacy notice](app:/privacy) page.
 
 ## Who can see it
 

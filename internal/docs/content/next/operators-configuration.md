@@ -12,7 +12,6 @@ changed:
   - 1.9: Added MAIL_PROVIDER and SES_REGION, and the master admin's Email settings page, whose saved values win over these.
   - 1.9: SMTP_HOST is now required unless ALLOW_LOG_MAIL=true, so secret links are no longer logged by accident.
   - 1.9: Added DISABLE_SIGNUPS and MASTER_ADMIN_RESET_2FA; the master admin's sessions last 8 hours and can use two-step sign-in.
-  - 1.9: Added ISSUE_EMAIL and ISSUE_MASKING for the Report a problem feature.
   - 1.9: Added the optional master admin account (MASTER_ADMIN_EMAIL and MASTER_ADMIN_PASSWORD).
   - 1.9: Password reset emails also depend on the mail settings.
   - 1.9: SESSION_KEY must now be at least 32 characters, or the site refuses to start.
@@ -34,9 +33,7 @@ configuration file. See `.env.template` in the repository for an annotated copy.
 | `SKIP_EMAIL_VERIFICATION` | `false` | Marks every new account as confirmed immediately. **Development only**: it removes the proof that the address is real. |
 | `MASTER_ADMIN_EMAIL`, `MASTER_ADMIN_PASSWORD` | empty | The optional site-wide **master admin** (see below). The password only **seeds** the account: once one is stored in the database that one has priority. |
 | `MASTER_ADMIN_RESET_PASSWORD` | `false` | Set to `true` for one start to replace the stored master admin password with `MASTER_ADMIN_PASSWORD` (recovery). |
-| `SITE_DOMAIN` | the host of `BASE_URL` | The site's domain. It is the default for the `no-reply@` sender and the `issues@` address for problem reports. Empty for `localhost` or an IP address. |
-| `ISSUE_EMAIL` | `issues@` + the site domain | Where **problem reports** are emailed. Set it to use a different mailbox, or to `none` to switch reporting off (no link appears and `/report` does not exist). If `BASE_URL` has no real domain, the domain of an explicit `MAIL_FROM` is used; with neither (local use) reporting is off. |
-| `ISSUE_MASKING` | `true` | `true` lets people black out parts of a screenshot before sending it. Set `false` only on a site you run for other people when you need to see exactly what they saw: the form then says plainly that screenshots are sent as they are. |
+| `SITE_DOMAIN` | the host of `BASE_URL` | The site's domain. It is the default for the `no-reply@` sender. Empty for `localhost` or an IP address. |
 | `MAIL_PROVIDER` | `smtp` | A mail preset: `cloudflare`, `gmail`, `google-workspace` or `ses` fill in the host and port; `smtp` assumes nothing. See [set up email](operators-email). |
 | `SES_REGION` | empty | Only for `MAIL_PROVIDER=ses`: the AWS region, for example `eu-west-2`. |
 | `SMTP_HOST` | none (**required** unless `MAIL_PROVIDER` or the website supplies it, or `ALLOW_LOG_MAIL`) | Mail server. Without any, the site refuses to start (see below). |
@@ -59,21 +56,6 @@ The site **refuses to start** with no mail server from either source, because wi
 each confirmation, invitation and password-reset link to its log, and anyone who can read the
 log could use them. Set `ALLOW_LOG_MAIL=true` to start anyway on a development machine; the
 messages, links included, then go to the log. Never set it where other people can read the log.
-
-## Problem reports
-
-With `ISSUE_EMAIL` set, every page has a **Report a problem** link and reports are emailed
-through the same SMTP settings as the other emails; see [report a problem](report-a-problem) for
-what people see and what a report contains. Notes for whoever receives them:
-
-- An invalid `ISSUE_EMAIL` stops the site starting, with a message naming it.
-- With `SMTP_HOST` empty the report, including its text, is written to the log instead.
-- Each address can send 5 reports per 10 minutes; a report may be up to 5 MB (a screenshot up to 3 MB, so the email stays under the 5 MB some providers allow).
-- Reports can be filed without signing in, so treat them as untrusted data: see [report a problem](report-a-problem).
-- The server keeps the last 20 requests per browser session in memory (method, path with any
-  secret code removed, and result code; never bodies, cookies or typed values) and the last 30
-  error-looking log lines (emails and codes removed) so a report can include them. Nothing is
-  written to disk.
 
 ## The master admin
 

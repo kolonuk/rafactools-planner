@@ -43,7 +43,7 @@ func runValidateHTML() error {
 	defer database.Close()
 	cfg := config.Config{
 		SessionKey: "html-validate-session-key-0123456789abcdef",
-		BaseURL:    "http://localhost", SkipEmailVerification: true, IssueEmail: "issues@example.org", IssueMasking: true,
+		BaseURL:    "http://localhost", SkipEmailVerification: true,
 	}
 	lib, err := docs.Embedded()
 	if err != nil {
@@ -151,7 +151,7 @@ func runValidateHTML() error {
 	if err := save("copy-month", loc+"/copy"); err != nil {
 		return err
 	}
-	for name, path := range map[string]string{"time-off": "/time-off", "activities": "/activities", "instructors": "/instructors", "account": "/account", "squadron-settings": "/squadron", "report": "/report", "privacy": "/privacy"} {
+	for name, path := range map[string]string{"time-off": "/time-off", "activities": "/activities", "instructors": "/instructors", "account": "/account", "squadron-settings": "/squadron"} {
 		if err := save(name, path); err != nil {
 			return err
 		}

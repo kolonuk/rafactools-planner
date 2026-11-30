@@ -126,17 +126,16 @@ func TestLoadMasterAdminReset2FA(t *testing.T) {
 func TestSiteDomainDefaultsTheMailboxes(t *testing.T) {
 	key := strings.Repeat("k", 32)
 	for _, tc := range []struct {
-		name                 string
-		set                  map[string]string
-		domain, from, issues string
+		name         string
+		set          map[string]string
+		domain, from string
 	}{
-		{"host of BASE_URL", map[string]string{"BASE_URL": "https://planner.example.org/app"}, "planner.example.org", "no-reply@planner.example.org", "issues@planner.example.org"},
-		{"SITE_DOMAIN wins", map[string]string{"BASE_URL": "https://planner.example.org", "SITE_DOMAIN": "Example.ORG"}, "example.org", "no-reply@example.org", "issues@example.org"},
-		{"explicit settings win", map[string]string{"BASE_URL": "https://planner.example.org", "MAIL_FROM": "hello@x.org", "ISSUE_EMAIL": "help@x.org"}, "planner.example.org", "hello@x.org", "help@x.org"},
-		{"none switches reports off", map[string]string{"BASE_URL": "https://planner.example.org", "ISSUE_EMAIL": "none"}, "planner.example.org", "no-reply@planner.example.org", ""},
-		{"localhost has no domain", map[string]string{"BASE_URL": "http://localhost:8080"}, "", "no-reply@rafactools-planner.local", ""},
-		{"an IP has no domain", map[string]string{"BASE_URL": "http://10.0.0.5:8080"}, "", "no-reply@rafactools-planner.local", ""},
-		{"MAIL_FROM supplies the domain when BASE_URL has none", map[string]string{"BASE_URL": "http://planner:8080", "MAIL_FROM": "no-reply@mail.example.org"}, "", "no-reply@mail.example.org", "issues@mail.example.org"},
+		{"host of BASE_URL", map[string]string{"BASE_URL": "https://planner.example.org/app"}, "planner.example.org", "no-reply@planner.example.org"},
+		{"SITE_DOMAIN wins", map[string]string{"BASE_URL": "https://planner.example.org", "SITE_DOMAIN": "Example.ORG"}, "example.org", "no-reply@example.org"},
+		{"explicit settings win", map[string]string{"BASE_URL": "https://planner.example.org", "MAIL_FROM": "hello@x.org"}, "planner.example.org", "hello@x.org"},
+		{"localhost has no domain", map[string]string{"BASE_URL": "http://localhost:8080"}, "", "no-reply@rafactools-planner.local"},
+		{"an IP has no domain", map[string]string{"BASE_URL": "http://10.0.0.5:8080"}, "", "no-reply@rafactools-planner.local"},
+		{"MAIL_FROM supplies the domain when BASE_URL has none", map[string]string{"BASE_URL": "http://planner:8080", "MAIL_FROM": "no-reply@mail.example.org"}, "", "no-reply@mail.example.org"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			set := map[string]string{"SESSION_KEY": key}
@@ -148,8 +147,8 @@ func TestSiteDomainDefaultsTheMailboxes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if c.SiteDomain != tc.domain || c.MailFrom != tc.from || c.IssueEmail != tc.issues {
-				t.Errorf("got domain %q from %q issues %q; want %q %q %q", c.SiteDomain, c.MailFrom, c.IssueEmail, tc.domain, tc.from, tc.issues)
+			if c.SiteDomain != tc.domain || c.MailFrom != tc.from {
+				t.Errorf("got domain %q from %q; want %q %q", c.SiteDomain, c.MailFrom, tc.domain, tc.from)
 			}
 		})
 	}

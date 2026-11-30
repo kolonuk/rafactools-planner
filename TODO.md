@@ -57,9 +57,7 @@ TLS, secrets and redeploying belong to whoever runs the image (the docs page
   `pdf-fidelity` skill).
 - [ ] **[P3 usability]** **More site settings on the website.** The Email settings page
   (database over environment, encrypted password, test button) is built for mail only.
-  Candidates for the same page: `ISSUE_EMAIL` and `ISSUE_MASKING` (they are read once
-  at start-up today, so the report link needs a restart), and the
-  first-account email domain. Also: a "mail not set up" mode that lets the master admin sign in
+  Also: a "mail not set up" mode that lets the master admin sign in
   and configure mail on a brand-new site without `ALLOW_LOG_MAIL`.
 
 - [ ] **[P4 nicety]** **Squadron crest/logo image** in the PDF header. The website link is done;
@@ -112,7 +110,6 @@ scrubbed from this repo's history once already.
 The account, the squadron switcher (read-only), the banner and the audit log
 lines are built and tested. What is left, and why it is not done here:
 
-- [x] **Issue reporting** (done: "Report a problem", emailed to `ISSUE_EMAIL`, not stored).
 - [ ] **[P3 usability]** **Let the master admin act as an editor or owner** in a squadron when
   helping fix something (today it is strictly read-only, on purpose). If added,
   make it an explicit second step with its own audit line.

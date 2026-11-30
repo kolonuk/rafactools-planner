@@ -11,7 +11,6 @@ func TestDynamicRefusesToSendOrLogWithoutAServer(t *testing.T) {
 		"verification": d.SendVerification("a@example.org", "http://x", "tok"),
 		"invite":       d.SendInvite("a@example.org", "http://x", "tok", "Sqn", "o@example.org"),
 		"reset":        d.SendPasswordReset("a@example.org", "http://x", "tok"),
-		"report":       d.SendIssueReport("a@example.org", IssueReport{ID: "1", Subject: "s", Body: "b"}),
 		"test":         d.SendTest("a@example.org"),
 	} {
 		if !errors.Is(err, ErrNotConfigured) {

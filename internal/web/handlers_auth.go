@@ -11,10 +11,6 @@ import (
 	"rafactools-planner/internal/auth"
 )
 
-func (s *server) privacyPage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "privacy", "Privacy notice", nil)
-}
-
 // setupOpen lets the setup form through only while the site has no squadron.
 // Once the squadron exists the form is closed for good: everyone else joins by
 // invite.

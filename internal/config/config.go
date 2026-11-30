@@ -6,7 +6,6 @@ package config
 import (
 	"fmt"
 	"net"
-	"net/mail"
 	"net/url"
 	"os"
 	"slices"
@@ -35,10 +34,6 @@ type Config struct {
 	MasterAdminEmail    string
 	MasterAdminPassword string
 
-	// IssueEmail is where "Report a problem" reports are emailed (for example
-	// issues@your-domain). Empty switches the feature off entirely.
-	IssueEmail string
-
 	// MasterAdminReset2FA clears the master admin's two-step sign-in at the next
 	// start, for an operator who has lost the authenticator app. Set it for one
 	// start, then remove it.
@@ -50,14 +45,8 @@ type Config struct {
 
 	// SiteDomain is the domain of the site (SITE_DOMAIN, else the host of
 	// BASE_URL; empty for localhost or an IP address). Addresses the site sends
-	// from or receives at default to it: no-reply@ and issues@.
+	// from default to it: no-reply@.
 	SiteDomain string
-	// IssueMasking lets people black out parts of their screenshot before
-	// sending it (default true). A site run for other people, whose operators
-	// need to see exactly what the user saw, sets it false; the report form
-	// then says plainly that the screenshot is sent as it is.
-	IssueMasking bool
-
 	// AllowLogMail lets the site start without SMTP, writing the emails it would
 	// send (confirmation, invite and password-reset links, problem reports) to
 	// the log instead. Those links are credentials: anyone who can read the log
@@ -106,8 +95,6 @@ func Load() (Config, error) {
 		MasterAdminPassword:      os.Getenv("MASTER_ADMIN_PASSWORD"),
 		MasterAdminReset2FA:      getenvBool("MASTER_ADMIN_RESET_2FA", false),
 		MasterAdminResetPassword: getenvBool("MASTER_ADMIN_RESET_PASSWORD", false),
-		IssueEmail:               strings.TrimSpace(os.Getenv("ISSUE_EMAIL")),
-		IssueMasking:             getenvBool("ISSUE_MASKING", true),
 		AllowLogMail:             getenvBool("ALLOW_LOG_MAIL", false),
 		BankHolidaysURL:          getenv("BANK_HOLIDAYS_URL", "https://www.gov.uk/bank-holidays.json"),
 		TurnstileSiteKey:         strings.TrimSpace(os.Getenv("TURNSTILE_SITE_KEY")),
@@ -117,12 +104,6 @@ func Load() (Config, error) {
 		SMTPPass:                 os.Getenv("SMTP_PASS"),
 	}
 	c.SiteDomain = SiteDomain(os.Getenv)
-	if c.IssueEmail != "" && !strings.EqualFold(c.IssueEmail, "none") {
-		if a, err := mail.ParseAddress(c.IssueEmail); err != nil || a.Address != c.IssueEmail {
-			return c, fmt.Errorf("ISSUE_EMAIL %q is not a valid email address", c.IssueEmail)
-		}
-	}
-
 	if (c.TurnstileSiteKey == "") != (c.TurnstileSecret == "") {
 		return c, fmt.Errorf("set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET, or neither")
 	}
@@ -165,31 +146,6 @@ func Load() (Config, error) {
 		c.MailProvider, c.SMTPHost, c.SMTPPort, c.SMTPUser, c.SMTPPass, c.MailFrom, c.SESRegion = m.Provider, m.Host, m.Port, m.User, m.Pass, m.From, m.SESRegion
 	} else {
 		c.MailEnvError = err
-	}
-
-	// Where problem reports go: ISSUE_EMAIL, else issues@ the site's domain. With
-	// no usable site domain (BASE_URL is an internal name) the domain of an
-	// explicit MAIL_FROM is used, so a real deployment is not left without it.
-	switch {
-	case strings.EqualFold(c.IssueEmail, "none"):
-		c.IssueEmail = "" // switched off on purpose
-	case c.IssueEmail == "":
-		domain := c.SiteDomain
-		if domain == "" {
-			if at := strings.LastIndex(c.MailFrom, "@"); at >= 0 {
-				if d := strings.ToLower(strings.Trim(c.MailFrom[at+1:], "> ")); strings.Contains(d, ".") && !strings.HasSuffix(d, ".local") {
-					domain = d
-				}
-			}
-		}
-		if domain != "" {
-			c.IssueEmail = "issues@" + domain
-		}
-	}
-	if c.IssueEmail != "" {
-		if a, err := mail.ParseAddress(c.IssueEmail); err != nil || a.Address != c.IssueEmail {
-			return c, fmt.Errorf("ISSUE_EMAIL %q is not a valid email address", c.IssueEmail)
-		}
 	}
 
 	return c, nil

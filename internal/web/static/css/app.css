@@ -117,7 +117,6 @@ body {
   .topbar-end { width: 100%; margin-left: 0; gap: 4px 12px; justify-content: space-between; }
   .topbar nav { gap: 2px 12px; font-size: 0.9rem; }
   .topbar nav a[data-private] { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .report-button { font-size: 0.95rem; }
   .menubar-list { gap: 0 4px; }
 }
 .topbar a { color: var(--md-on-surface-variant); text-decoration: none; }
@@ -430,13 +429,7 @@ details.move label { display: block; margin: 4px 0; }
 fieldset.field { border: 0; padding: 0; margin: 0; }
 fieldset.field legend { padding: 0; font-size: 0.85rem; color: var(--md-on-surface-variant); }
 
-/* --- Report a problem ------------------------------------------------- */
-.js-only { display: none; }
-.js .js-only { display: block; }
-.js li.js-only { display: list-item; }
 .notice { background: var(--md-error-container); color: var(--md-on-error-container); padding: 10px 14px; border-radius: 8px; }
-#shot-canvas { max-width: 100%; height: auto; border: 1px solid var(--md-outline-variant); border-radius: 4px; background: var(--md-surface-container); }
-.version-footer a[data-report-link] { white-space: nowrap; }
 
 /* Visible keyboard focus on every control, not just text fields. */
 a:focus-visible, button:focus-visible, summary:focus-visible, input[type="checkbox"]:focus-visible, input[type="file"]:focus-visible {
@@ -454,23 +447,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input[type="checkb
   table.list select { max-width: 100%; }
   table.list td form.inline { display: inline-block; }
 }
-
-/* The screenshot step of the report form is boxed and spelled out, so it cannot be missed. */
-.shot-box { border: 2px solid var(--md-primary); border-radius: 8px; padding: 12px 16px; }
-.shot-box legend { font-weight: 600; padding: 0 6px; }
-.shot-steps { padding-left: 1.2em; }
-.shot-steps li { margin: 12px 0; }
-.shot-steps .muted { display: block; margin-top: 4px; }
-.shot-status { font-weight: 500; }
-
-/* Always-visible way to report a problem, in the top bar on every page. */
-.report-button {
-  border: 1px solid var(--md-outline);
-  border-radius: 16px;
-  padding: 4px 12px;
-  font-size: 0.9em;
-}
-.report-button:hover { background: var(--md-surface-container-high); }
 
 .plain-list { list-style: none; margin: 0; padding: 0; }
 

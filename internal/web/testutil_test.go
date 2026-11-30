@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"rafactools-planner/internal/docs"
-	"rafactools-planner/internal/mail"
 	"regexp"
 	"strings"
 	"sync"
@@ -312,19 +311,16 @@ func testDocs(t *testing.T) *docs.Library {
 // emailed, so tests can follow the real links. Sending happens in the
 // background in the handlers, so reads wait briefly.
 type recordingMail struct {
-	mu        sync.Mutex
-	sent      []sentMail
-	reports   []mail.IssueReport
-	reportTo  []string
-	reportErr error
-	tests     []string
-	temps     []tempMail
-	tempErr   error
-	verifies  []string
-	changed   []string
-	notices   []string
-	notes     []sentNotice
-	testErr   error
+	mu       sync.Mutex
+	sent     []sentMail
+	tests    []string
+	temps    []tempMail
+	tempErr  error
+	verifies []string
+	changed  []string
+	notices  []string
+	notes    []sentNotice
+	testErr  error
 }
 
 type sentNotice struct{ To, Subject, Body string }
@@ -382,14 +378,6 @@ func (m *recordingMail) SendTest(to string) error {
 	defer m.mu.Unlock()
 	m.tests = append(m.tests, to)
 	return m.testErr
-}
-
-func (m *recordingMail) SendIssueReport(to string, r mail.IssueReport) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.reports = append(m.reports, r)
-	m.reportTo = append(m.reportTo, to)
-	return m.reportErr
 }
 
 func (m *recordingMail) SendPasswordReset(to, _, token string) error {

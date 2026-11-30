@@ -40,7 +40,6 @@ export default defineConfig({
       COOKIE_SECURE: "false",
       SKIP_EMAIL_VERIFICATION: "true",
       ALLOW_LOG_MAIL: "true",
-      ISSUE_EMAIL: "issues@example.org",
     },
   },
 });

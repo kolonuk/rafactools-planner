@@ -123,3 +123,14 @@ func (s *server) restoreSubmit(w http.ResponseWriter, r *http.Request) {
 	s.recordVersion(u.SquadronID, id, u.ID, u.Email, "Restored version "+strconv.FormatInt(ver, 10))
 	http.Redirect(w, r, s.url("/programmes/"+strconv.FormatInt(id, 10)+"/history?restored="+strconv.FormatInt(ver, 10)), http.StatusSeeOther)
 }
+
+// statusRecorder remembers the status code a handler wrote.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusRecorder) WriteHeader(code int) {
+	s.status = code
+	s.ResponseWriter.WriteHeader(code)
+}

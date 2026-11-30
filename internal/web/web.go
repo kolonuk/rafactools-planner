@@ -36,7 +36,6 @@ type Mailer interface {
 	SendVerification(to, baseURL, token string) error
 	SendInvite(to, baseURL, token, squadronName, invitedByEmail string) error
 	SendPasswordReset(to, baseURL, token string) error
-	SendIssueReport(to string, r mail.IssueReport) error
 	SendTest(to string) error
 	SendMasterViewNotice(to, squadronName, whenUTC string) error
 	SendTempPassword(to, squadronName, loginURL, password, expiresUTC string) error
@@ -71,9 +70,8 @@ type Deps struct {
 
 type server struct {
 	*Deps
-	pages    map[string]*template.Template
-	activity *activityLog
-	files    *fileCache // rendered PDFs, PNGs and calendars, see filecache.go
+	pages map[string]*template.Template
+	files *fileCache // rendered PDFs, PNGs and calendars, see filecache.go
 
 	// The public calendar is limited per caller and per link: a calendar app only
 	// needs to look every few hours, and the answer is cached anyway.
@@ -89,7 +87,7 @@ type server struct {
 var pageNames = []string{
 	"setup", "login", "check_email", "invite_accept", "forgot", "reset",
 	"dashboard", "squadron_settings", "programme_edit", "confirm_remove_half", "time_off", "copy_month", "activities", "suggest", "confirm_reset_programme",
-	"docs_page", "docs_compare", "instructors", "account", "report", "report_sent", "privacy", "admin_mail", "instructor_edit", "force_password", "email_confirm", "history", "confirm_restore",
+	"docs_page", "docs_compare", "instructors", "account", "admin_mail", "instructor_edit", "force_password", "email_confirm", "history", "confirm_restore",
 }
 
 // urlFunc builds the "url" template function: it joins basePath with the
@@ -127,7 +125,7 @@ const (
 )
 
 func NewRouter(d *Deps) http.Handler {
-	s := &server{Deps: d, pages: loadPages(d.Cfg.BasePath), activity: newActivityLog(), files: newFileCache(64),
+	s := &server{Deps: d, pages: loadPages(d.Cfg.BasePath), files: newFileCache(64),
 		calendarByIP: newIPLimiter(60, 5*time.Minute), calendarByLink: newIPLimiter(300, 5*time.Minute)}
 
 	// 20 attempts per 5 minutes per IP on the endpoints worth scripting an
@@ -135,9 +133,6 @@ func NewRouter(d *Deps) http.Handler {
 	// spam, invite-token guessing). Generous enough not to lock out a
 	// fumbling human, tight enough to blunt automation.
 	authLimiter := newIPLimiter(20, 5*time.Minute)
-	// Reports carry an upload and send an email, and can be filed without
-	// signing in, so they get a tighter limit of their own.
-	reportLimiter := newIPLimiter(5, 10*time.Minute)
 	shareLimiter := newIPLimiter(120, 5*time.Minute)
 	// A public form: a person needs a few tries at most, a script needs many.
 	suggestLimiter := newIPLimiter(10, 10*time.Minute)
@@ -152,10 +147,6 @@ func NewRouter(d *Deps) http.Handler {
 
 	mux.HandleFunc("GET /health", s.health)
 
-	mux.HandleFunc("GET /report", s.withUserOptional(s.reportForm))
-	mux.HandleFunc("POST /report", reportLimiter.rateLimited(s.withUserOptional(s.reportSubmit)))
-
-	mux.HandleFunc("GET /privacy", s.withUserOptional(s.privacyPage))
 	mux.HandleFunc("GET /setup", s.withUserOptional(s.setupOpen(s.setupForm)))
 	mux.HandleFunc("POST /setup", authLimiter.rateLimited(s.withUserOptional(s.setupOpen(s.setupSubmit))))
 	mux.HandleFunc("GET /check-email", s.withUserOptional(s.checkEmail))
@@ -268,23 +259,15 @@ func NewRouter(d *Deps) http.Handler {
 	mux.HandleFunc("POST /programmes/{id}/requirements/{catID}/entries", s.requireEditor(s.versioned("Added a requirement entry", s.reqEntryAdd)))
 	mux.HandleFunc("POST /programmes/{id}/requirements/{catID}/entries/{entryID}/delete", s.requireEditor(s.versioned("Deleted a requirement entry", s.reqEntryDelete)))
 
-	// 1MB for every form; only the problem report (which may carry a
-	// screenshot) is allowed more.
-	return requestID(s.securityHeaders(s.recordActivity(maxBody(1<<20, map[string]int64{"/report": maxReportBody}, mux))))
+	return requestID(s.securityHeaders(maxBody(1<<20, mux)))
 }
 
 // maxBody caps request bodies so a POST can't exhaust memory/disk parsing an
 // oversized form — there's nothing in this app (no file uploads) that
 // legitimately needs more than a tiny form payload.
-func maxBody(limit int64, larger map[string]int64, next http.Handler) http.Handler {
+func maxBody(limit int64, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		l := limit
-		if r.Method == http.MethodPost {
-			if v, ok := larger[r.URL.Path]; ok {
-				l = v
-			}
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, l)
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})
 }
@@ -347,15 +330,14 @@ func (s *server) render(w http.ResponseWriter, r *http.Request, page, title stri
 		return
 	}
 	data := map[string]any{
-		"Title":         title,
-		"User":          userFrom(r.Context()),
-		"CSRF":          s.csrfFor(r),
-		"Flash":         "",
-		"Error":         "",
-		"Version":       version.Version,
-		"ReportEnabled": s.reportEnabled(),
-		"RequestID":     requestIDFrom(r.Context()),
-		"TurnstileKey":  s.Cfg.TurnstileSiteKey,
+		"Title":        title,
+		"User":         userFrom(r.Context()),
+		"CSRF":         s.csrfFor(r),
+		"Flash":        "",
+		"Error":        "",
+		"Version":      version.Version,
+		"RequestID":    requestIDFrom(r.Context()),
+		"TurnstileKey": s.Cfg.TurnstileSiteKey,
 	}
 	for k, v := range extra {
 		data[k] = v

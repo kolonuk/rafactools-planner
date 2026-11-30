@@ -1,7 +1,6 @@
 package web
 
 import (
-	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
@@ -13,11 +12,8 @@ import (
 // control characters are removed before anything is stored or emailed.
 
 var (
-	// A path segment that looks like a secret token: long and made only of
-	// URL-safe characters (the app's tokens are 64 hex characters).
-	tokenSegment = regexp.MustCompile(`^[A-Za-z0-9_-]{20,}$`)
-	emailLike    = regexp.MustCompile(`[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
-	longToken    = regexp.MustCompile(`[A-Za-z0-9_-]{24,}`)
+	emailLike = regexp.MustCompile(`[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
+	longToken = regexp.MustCompile(`[A-Za-z0-9_-]{24,}`)
 )
 
 // cleanText trims, removes control characters (keeping newlines when
@@ -43,31 +39,6 @@ func cleanText(s string, max int, multiline bool) string {
 		n++
 	}
 	return b.String()
-}
-
-// sanitizePath turns a URL or path into a path that is safe to record: no
-// scheme/host, no query string or fragment, no token-like segments.
-func sanitizePath(raw string) string {
-	raw = cleanText(raw, 300, false)
-	if u, err := url.Parse(raw); err == nil {
-		raw = u.Path
-	} else if i := strings.IndexAny(raw, "?#"); i >= 0 {
-		raw = raw[:i]
-	}
-	segs := strings.Split(raw, "/")
-	for i, s := range segs {
-		if tokenSegment.MatchString(s) {
-			segs[i] = "[token]"
-		}
-	}
-	out := strings.Join(segs, "/")
-	if out == "" {
-		return "/"
-	}
-	if !strings.HasPrefix(out, "/") {
-		out = "/" + out
-	}
-	return cleanText(out, 200, false)
 }
 
 // redactLine removes email addresses and token-like strings from free text
