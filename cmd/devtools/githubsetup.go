@@ -24,12 +24,10 @@ var (
 	prefixRe = regexp.MustCompile(`^[A-Z0-9_]*$`)
 )
 
-// masterAdminSettings are the settings the master admin and problem
-// reporting need. The password is a SECRET: GitHub variables are plain text.
+// masterAdminSettings are the settings the master admin needs. The password is a SECRET: GitHub variables are plain text.
 func masterAdminSettings(prefix string) []setting {
 	return []setting{
-		{"variable", prefix + "SITE_DOMAIN", "CHANGE_ME", "Domain of the site (for example cadets.example.org): the default for the no-reply@ sender and the issues@ address that problem reports go to. Optional: it defaults to the host of BASE_URL."},
-		{"variable", prefix + "ISSUE_MASKING", "true", "true lets people black out parts of a screenshot before sending; set false only on a site you run for others."},
+		{"variable", prefix + "SITE_DOMAIN", "CHANGE_ME", "Domain of the site (for example cadets.example.org): the default for the no-reply@ sender. Optional: it defaults to the host of BASE_URL."},
 		{"variable", prefix + "MASTER_ADMIN_EMAIL", "CHANGE_ME", "Email address of the site-wide master admin (not secret)."},
 		{"secret", prefix + "MASTER_ADMIN_PASSWORD", "", "Password of the master admin, 12 to 72 characters. Must be a secret."},
 	}
@@ -60,7 +58,7 @@ func runGithubSetup(args []string) error {
 	}
 
 	settings := masterAdminSettings(*prefix)
-	fmt.Printf("Master admin and problem-report settings for %s\n\n", *repo)
+	fmt.Printf("Master admin settings for %s\n\n", *repo)
 	for _, s := range settings {
 		fmt.Printf("  %-8s %-34s %s\n", s.Kind, s.Name, s.Purpose)
 	}

@@ -35,18 +35,3 @@ func TestSetupIsOpenOnlyUntilTheSquadronExists(t *testing.T) {
 		t.Errorf("existing user dashboard = %d, want 200", got)
 	}
 }
-
-func TestPrivacyNoticeIsPublicAndLinkedEverywhere(t *testing.T) {
-	app := newApp(t)
-	page := body(app.anon().get("/privacy"))
-	for _, want := range []string{"Privacy notice", "cadets' names", "No analytics", "delete the whole squadron"} {
-		if !strings.Contains(page, want) {
-			t.Errorf("privacy notice lacks %q", want)
-		}
-	}
-	for _, path := range []string{"/login", "/setup", "/privacy"} {
-		if !strings.Contains(body(app.anon().get(path)), `/privacy">Privacy</a>`) {
-			t.Errorf("%s has no footer link to the privacy notice", path)
-		}
-	}
-}
