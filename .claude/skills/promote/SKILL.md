@@ -13,7 +13,8 @@ never force-push (branch protection forbids it, and the history was rewritten on
 1. Work on `dev`. Run the `lint` skill first (it covers `gofmt`, build, vet, tests, actionlint).
    If a user-visible thing changed, the `docs` skill applies too.
 2. Commit and `git push origin dev`. Wait for the CI run on that push to pass.
-3. Open a PR **`dev` → `test`** (`gh pr create --base test --head dev`). Wait for every check
+3. Open a PR **`dev` → `test`** (`gh pr create --base test --head dev`). When a release is cut
+   (step 5), the release PR takes this place: it carries the `dev` commits into `test`. Wait for every check
    (`gh pr checks <n>`; there are nine required ones, and "Build, vet, test" and "Browser tests" are
    the slow ones). Merge it with `gh pr merge <n> --merge`. Wait for the CI run on `test` to pass.
 4. Open a PR **`test` → `main`** (`--base main --head test`), wait for checks, merge the same way.
@@ -27,11 +28,18 @@ never force-push (branch protection forbids it, and the history was rewritten on
    (`gh pr close <n>; gh pr reopen <n>`), which starts them. Merge that PR like any other, wait for CI on
    `test`, then promote `test` to `main` as in step 4. Do not skip this: the version shown in the footer and
    PDF, and the "Version history" page, only move when a release is cut.
-6. After the merges, `git fetch` and fast-forward local `dev` (`git merge --ff-only origin/dev`).
-   `test` and `main` each hold one merge commit that `dev` does not; that is expected.
+6. **Sync the release back into `dev`.** The release commit exists only on `test`, so `dev` is now
+   behind it, and the next push to `dev` promoted to `test` would be a merge that adds something of
+   its own, which the gate refuses. Before promoting anything else, open a PR from a branch cut at
+   `origin/test` into `dev` (`git checkout -b sync/release-1.<N> origin/test`, push, `gh pr create
+   --base dev`), wait for its checks and merge it. Its own "Promotion order" check fails (it is
+   neither a push to `test` nor to `main`); merging with that one red is expected. Then wait for CI on
+   `dev`. If the gate on `test` already failed with "is not on dev yet", re-run it once `dev` holds
+   the commit (`gh run rerun <run-id> --failed`).
+7. After the merges, `git fetch` and fast-forward local `dev` (`git merge --ff-only origin/dev`).
+   `test` and `main` each hold merge commits that `dev` may not; that is expected.
 
-Commit messages end with the Co-Authored-By line, and PR descriptions with the "Generated with
-Claude Code" line, as the session instructions give.
+Do not add Co-Authored-By trailers or "Generated with" lines to commits or PR descriptions.
 
 ## The promotion-order gate
 

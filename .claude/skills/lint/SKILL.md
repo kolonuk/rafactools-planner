@@ -28,8 +28,8 @@ Any output here is an unformatted file — run `gofmt -w .` and re-check.
 
 ## 3. Go build, vet, test
 
-No local Go toolchain is assumed to be installed — use the same image the
-Dockerfile build stage uses:
+No local Go toolchain is assumed to be installed. Use the Go version in `go.mod`
+and CI (1.26):
 
 ```sh
 docker run --rm -v "$PWD":/app -w /app golang:1.26-alpine sh -c \
@@ -46,7 +46,7 @@ test there; don't skip it in CI.)
 go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
 go run github.com/securego/gosec/v2/cmd/gosec@v2.22.4 -severity medium -exclude-dir=cmd/genexamples ./...
 npx --yes -p stylelint@16.10.0 -p stylelint-config-recommended@14.0.1 stylelint "internal/web/static/**/*.css"
-go run ./cmd/devtools validate-html
+go run ./cmd/devtools validate-html   # needs Node: it runs html-validate through npx
 ```
 
 ## 3c. Docs
@@ -68,8 +68,8 @@ docker run --rm -v "$PWD":/app -w /app golang:1.26-alpine sh -c \
 ## 5. Full image build + smoke test
 
 Before pushing a change that touches `cmd/`, `internal/`, or the Dockerfile,
-build the real production image and hit `/health` — this is what `deploy.yml`
-does in CI, and it has caught issues (e.g. a missing writable `/data` dir on
+build the real production image and hit `/health` — this is what the image
+jobs in `ci.yml` do, and it has caught issues (e.g. a missing writable `/data` dir on
 the distroless final stage) that `go build` alone did not:
 
 ```sh

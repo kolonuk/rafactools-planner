@@ -42,14 +42,14 @@ func runValidateHTML() error {
 	}
 	defer database.Close()
 	cfg := config.Config{
-		SessionKey: "html-validate-session-key-0123456789abcdef", ClaimDomain: "rafac.mod.gov.uk",
-		BaseURL: "http://localhost", SkipEmailVerification: true, IssueEmail: "issues@example.org", IssueMasking: true,
+		SessionKey: "html-validate-session-key-0123456789abcdef",
+		BaseURL:    "http://localhost", SkipEmailVerification: true, IssueEmail: "issues@example.org", IssueMasking: true,
 	}
 	lib, err := docs.Embedded()
 	if err != nil {
 		return err
 	}
-	authSvc := auth.NewService(database, cfg.SessionKey, false, cfg.ClaimDomain, true)
+	authSvc := auth.NewService(database, cfg.SessionKey, false, true)
 	siteSettings, err := settings.New(database, cfg.SessionKey, config.MailKeys, []string{"SMTP_PASS"})
 	if err != nil {
 		return err

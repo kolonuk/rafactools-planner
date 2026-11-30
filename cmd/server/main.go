@@ -39,7 +39,7 @@ func main() {
 	}
 	defer database.Close()
 
-	authSvc := auth.NewService(database, cfg.SessionKey, cfg.CookieSecure, cfg.ClaimDomain, cfg.SkipEmailVerification)
+	authSvc := auth.NewService(database, cfg.SessionKey, cfg.CookieSecure, cfg.SkipEmailVerification)
 	// Keep the master admin account in step with this deployment's settings.
 	// A bad setting is logged loudly but does not stop the site: the account
 	// simply is not created (never a weak or wrong one).

@@ -155,7 +155,7 @@ func TestTOTPSecretIsEncryptedAtRestAndLegacyPlaintextStillWorks(t *testing.T) {
 
 	// A different SESSION_KEY cannot read it, so no code works until the
 	// operator resets two-step sign-in.
-	other := NewService(svc.db, "a-completely-different-session-key-0123", false, "rafac.mod.gov.uk", true)
+	other := NewService(svc.db, "a-completely-different-session-key-0123", false, true)
 	svc.db.Exec(`UPDATE users SET totp_last_step = 0`)
 	if err := other.VerifyTOTP(id, codeNow(t, secret, 1)); err != ErrBadCode {
 		t.Errorf("another key accepted the code: %v", err)

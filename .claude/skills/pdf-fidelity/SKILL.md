@@ -31,7 +31,9 @@ docker build -t rafactools-planner:dev .
 docker run -d --name rt-pdf -p 18099:8080 \
   -e SESSION_KEY=pdf-check-session-key-0123456789abcd -e COOKIE_SECURE=false \
   rafactools-planner:dev
-# ... claim a squadron, create a programme, fill some rows (see internal/web
+# ... create the first account on /setup (an address ending @rafac.mod.gov.uk;
+# add -e SKIP_EMAIL_VERIFICATION=true above to skip the confirmation email),
+# create a programme, fill some rows (see internal/web
 # handlers for the form field names: day_<id>_*, row_<id>_text_<idx>) ...
 curl -s -b cookies.txt -o /tmp/out.pdf http://localhost:18099/programmes/1/pdf
 docker rm -f rt-pdf
@@ -72,10 +74,10 @@ than assuming a fixed height will be enough.
 
 ## Known gaps (also tracked in TODO.md)
 
-- Multi-week closures (e.g. the Christmas stand-down spanning 3+ weekly
-  blocks as one merged grey cell in a real squadron's December PDF) are
-  drawn per-calendar-date here, not as one true rowspan across weeks.
-  `drawClosureRow` in `pdfgen.go` is where that'd need to change.
+- A closure is drawn as one merged grey cell over its rows (`closureBlocks`
+  in `pdfgen.go`). Whether a closure that spans several weekly blocks (e.g. a
+  Christmas stand-down) merges across the weeks is still listed as a gap in
+  TODO.md: check `examples/pdfs/closure-month.pdf` before relying on it.
 - A weekend event that runs across a week boundary (e.g. "18-23 Jul" camp
   overlapping two Saturdays) isn't visually spanned — it just repeats or
   attaches to one date. See `drawWeekendCell`.

@@ -32,7 +32,6 @@ When the planner runs on a computer you control:
 | **Somewhere to keep the data**: a folder or volume that survives restarts. | Everything is one SQLite file ([backups](operators-backups)). |
 | **A web address with HTTPS** if people will use it from outside your own network, usually through a reverse proxy. | Logins must not travel unencrypted ([running the site](operators-running)). |
 | **An email provider (SMTP)**, for confirmation, invitation and password reset emails: Cloudflare, Gmail, Google Workspace, Amazon SES or any other ([set up email](operators-email)). | Without it the links are only written to a log ([configuration](operators-configuration)). |
-| **An email domain for the first account**, set as `CLAIM_DOMAIN`. | The first account, which creates the squadron, can only be made with an address on that domain. The default is the RAFAC domain; change it if yours is different. |
 
 ## Try it on your own computer
 
@@ -40,9 +39,8 @@ When the planner runs on a computer you control:
 2. Open `http://localhost:8080`. A second page at `http://localhost:8025` (Mailpit)
    shows every email the planner sends, so you can follow confirmation links without
    a real mail server.
-3. The compose file accepts the RAFAC domain for the first account by default. To try it with
-   any address, edit `CLAIM_DOMAIN` in `docker-compose.yml` to a domain you can type
-   (for example `example.org`), then create the account on the setup page with an address such as `you@example.org`.
+3. On the setup page, use any address ending in `@rafac.mod.gov.uk`: the first account must be a RAFAC address.
+   The confirmation email is not really sent; open it in Mailpit.
 4. Stop it with Ctrl-C. Your data stays in a Docker volume until you delete it.
 
 This setup uses plain HTTP and a throw-away key: it is for trying things out only.
@@ -55,7 +53,7 @@ and [backups](operators-backups). In short:
 1. Generate a long random `SESSION_KEY` (`openssl rand -hex 32`) and keep it secret.
    Create it **once** and reuse it on every start and redeploy (see
    [the signing key](#the-signing-key)).
-2. Set `BASE_URL` to the public address, `CLAIM_DOMAIN` to your email domain, and leave
+2. Set `BASE_URL` to the public address, and leave
    `COOKIE_SECURE` at its default (`true`).
 3. Give the container a volume for `/data` and take regular backups.
 4. Put an HTTPS reverse proxy in front, and configure SMTP.
@@ -92,7 +90,7 @@ never put a password or key in a variable.
 | `SESSION_KEY` | **secret**, in the repository that deploys the site | At least 32 characters. This repository's workflows do not use it: see [the signing key](#the-signing-key). |
 | `SMTP_PASS` | **secret** | Your email provider's password. |
 | `MASTER_ADMIN_PASSWORD` | **secret** | Only if you want a master admin; 12 to 72 characters. Only the starting password: once stored in the database, that one has priority. |
-| `BASE_URL`, `CLAIM_DOMAIN`, `COOKIE_SECURE` | variable | The address, your email domain, and `true`. |
+| `BASE_URL`, `COOKIE_SECURE` | variable | The address, and `true`. |
 | `MAIL_PROVIDER`, `SES_REGION` | variable | `cloudflare`, `gmail`, `google-workspace`, `ses` or `smtp`; see [set up email](operators-email). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `MAIL_FROM` | variable | Your email provider (the presets fill most of these in). A mail server is required from here or from the website. |
 | `MASTER_ADMIN_EMAIL` | variable | Only if you want a master admin. |
