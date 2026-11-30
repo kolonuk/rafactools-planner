@@ -17,6 +17,10 @@ version-footer feature itself) were pushed directly to `main`, not through
 PRs, so they have no PR number to key off — summarized below as a single
 baseline instead of per-entry.
 
+## Unreleased
+
+- **chore**: the `CLAIM_DOMAIN` setting is removed; the first account must use a `rafac.mod.gov.uk` address.
+
 ## 1.18
 
 - **feat**: the planner serves one squadron, joined by invitation. The first account is made on a setup page (`/setup`) that works only while the site has no squadron and only with an address on the RAFAC domain; the squadron number is typed in the form. Once the squadron exists the page is closed.

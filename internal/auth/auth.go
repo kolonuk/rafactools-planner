@@ -111,7 +111,8 @@ func NewService(db *sql.DB, sessionKey string, cookieSecure bool, skipEmailVerif
 	}
 }
 
-func (s *Service) CookieSecure() bool  { return s.secure }
+func (s *Service) CookieSecure() bool { return s.secure }
+
 // RAFACDomain is the email domain the first account must use.
 const RAFACDomain = "rafac.mod.gov.uk"
 

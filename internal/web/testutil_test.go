@@ -69,8 +69,8 @@ func newAppWithDocs(t *testing.T, lib *docs.Library, tweak ...func(*config.Confi
 	// not make a "this month" programme unless a test sets the clock itself.
 	setClock(t, time.Date(1999, 12, 15, 12, 0, 0, 0, time.UTC))
 	cfg := config.Config{
-		SessionKey:  "test-session-key-0123456789abcdef0123",
-		BaseURL:     "http://example.test",
+		SessionKey: "test-session-key-0123456789abcdef0123",
+		BaseURL:    "http://example.test",
 	}
 	for _, f := range tweak {
 		f(&cfg)

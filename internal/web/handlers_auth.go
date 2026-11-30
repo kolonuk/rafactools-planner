@@ -46,7 +46,7 @@ func (s *server) setupSubmit(w http.ResponseWriter, r *http.Request) {
 	fail := func(msg string) {
 		s.render(w, r, "setup", "Create account", map[string]any{
 			"Domain": auth.RAFACDomain,
-			"Error":       msg,
+			"Error":  msg,
 		})
 	}
 	if !s.turnstileOK(r) {

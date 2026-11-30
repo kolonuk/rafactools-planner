@@ -43,7 +43,7 @@ func runValidateHTML() error {
 	defer database.Close()
 	cfg := config.Config{
 		SessionKey: "html-validate-session-key-0123456789abcdef",
-		BaseURL: "http://localhost", SkipEmailVerification: true, IssueEmail: "issues@example.org", IssueMasking: true,
+		BaseURL:    "http://localhost", SkipEmailVerification: true, IssueEmail: "issues@example.org", IssueMasking: true,
 	}
 	lib, err := docs.Embedded()
 	if err != nil {
