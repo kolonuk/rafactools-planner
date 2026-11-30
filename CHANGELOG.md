@@ -15,7 +15,7 @@ version-footer feature itself) were pushed directly to `main`, not through
 PRs, so they have no PR number to key off — summarized below as a single
 baseline instead of per-entry.
 
-## Unreleased
+## 1.21
 
 - **chore**: deploys come straight from `main`; the `dev` and `test` branches and the promotion check are gone.
 
