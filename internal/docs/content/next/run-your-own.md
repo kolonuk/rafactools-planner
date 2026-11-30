@@ -64,13 +64,12 @@ and [backups](operators-backups). In short:
 ## Building and deploying with GitHub
 
 This repository's workflows (in `.github/workflows/`) do the following on a push to
-the `dev`, `test` or `main` branch:
+the `main` branch:
 
 1. check the code (tests, security scans and the other [automated checks](operators-checks));
 2. build the container image, start it, and check it answers at `/health`;
 3. scan the image and publish it to GitHub's container registry as
-   `ghcr.io/<your-account>/rafactools-planner`, tagged by branch and commit (the `main`
-   branch is also tagged `latest`).
+   `ghcr.io/<your-account>/rafactools-planner`, tagged `main-<commit>`.
 
 The workflows then stop. **Starting the image on a host is a separate step** that is
 not part of this repository: you pull the image yourself (or have your own

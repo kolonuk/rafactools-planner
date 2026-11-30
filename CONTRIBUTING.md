@@ -51,16 +51,13 @@ Browser tests are in `e2e/`.
 
 ## Branches and releases
 
-There are three branches, `dev`, `test` and `main`. A change goes to `dev` first, then reaches
-`test` and then `main` by pull request, in that order. Do not push straight to `test` or `main`,
-and do not force-push. The step-by-step process, and what to do when the promotion check fails, is
-in `.claude/skills/promote/SKILL.md`.
+Work happens on `main`; there are no other long-lived branches and no promotion steps. Do not force-push.
+The process is in `.claude/skills/promote/SKILL.md`.
 
 Every push or pull request runs `.github/workflows/ci.yml`: build, vet, tests, formatting,
-`govulncheck`, a Trivy scan and CodeQL. After the checks pass, a push also runs a promotion-order
-gate (a commit must already be on the previous branch and have passed CI there) and builds the
+`govulncheck`, a Trivy scan and CodeQL. After the checks pass, a push to `main` builds the
 container image. The image is smoke-tested against `/health`, scanned with Trivy and pushed to GHCR
-with an immutable `<branch>-<short-sha>` tag (there is no `latest` tag).
+with an immutable `main-<short-sha>` tag (there is no `latest` tag).
 
 This repository stops at the image. Running it (the host, TLS, secrets such as `SESSION_KEY`,
 redeploying) is up to whoever hosts it. The "Run your own copy" help page lists what the image

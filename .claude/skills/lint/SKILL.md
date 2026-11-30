@@ -5,7 +5,7 @@ description: Run this repo's full local lint/build/test suite (actionlint for Gi
 
 # Local preflight checks
 
-After these pass, see the `promote` skill for how a change gets to `main` (dev, then test, then main, by PR).
+After these pass, see the `promote` skill for how a change gets out.
 
 Run these, in order, and fix any failure before committing or pushing.
 
@@ -85,7 +85,6 @@ docker rm -f rt-lint
 
 - CodeQL and the Trivy filesystem/image scans also run in CI but need more
   setup locally — CI is the backstop for those.
-- This applies to every branch (dev/test/main), not just main.
 
 ## Scripts (only when `internal/web/static/js/` or `internal/web/ts/` exist)
 

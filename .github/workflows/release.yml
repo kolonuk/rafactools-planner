@@ -1,23 +1,23 @@
 name: Release
 
-# Manual. Freezes the unreleased docs and CHANGELOG.md as the next 1.N and
-# opens a pull request into test. It never pushes to test or dev directly:
-# those branches are protected and every change reaches them through a PR.
+# Manual. Freezes the unreleased docs and CHANGELOG.md as the next 1.N, commits
+# that to main and starts CI on it (a push made with the workflow's own token
+# does not start CI by itself).
 on:
   workflow_dispatch: {}
 
 permissions:
   contents: write
-  pull-requests: write
+  actions: write
 
 jobs:
   release:
-    name: Cut release and open PR into test
+    name: Cut release
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: dev
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -30,22 +30,18 @@ jobs:
         run: |
           go run ./cmd/devtools release | tee "$RUNNER_TEMP/release.out" >> "$GITHUB_OUTPUT"
 
-      - name: Open the pull request
+      - name: Commit to main and start CI
         if: steps.release.outputs.released == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          BRANCH="release/${VERSION}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "${BRANCH}"
           git add -A internal/docs/content CHANGELOG.md
           git commit -m "release ${VERSION}: freeze the docs and changelog"
-          git push origin "${BRANCH}"
-          gh pr create --base test --head "${BRANCH}" \
-            --title "release ${VERSION}: freeze the docs and changelog" \
-            --body "Cut by the Release workflow. Merging this into test publishes test-<sha>; promote to main afterwards in the usual order."
+          git push origin main
+          gh workflow run ci.yml --ref main
 
       - name: Nothing to release
         if: steps.release.outputs.released != 'true'

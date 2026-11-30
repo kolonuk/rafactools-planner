@@ -1,13 +1,12 @@
-# Runs on every push/PR to the three long-lived branches (dev -> test ->
-# main promotion via PR). Everything runs side by side; the image is built and
+# Runs on every push to main and on pull requests. Everything runs side by side; the image is built and
 # checked alongside the tests and pushed only once every check has passed.
 name: CI
 
 on:
   push:
-    branches: [dev, test, main]
+    branches: [main]
   pull_request:
-    branches: [dev, test, main]
+    branches: [main]
   workflow_dispatch: {}
 
 concurrency:
@@ -400,26 +399,6 @@ jobs:
           # public, so GitHub code scanning is available). The job needs
           # `security-events: write`, granted above.
 
-  gate:
-    if: github.event_name != 'pull_request'
-    name: Promotion order (dev, then test, then main)
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: read # to read the CI result of the commit
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: "1.26"
-          cache: true
-      - name: Check the commit came through the previous stage
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: go run ./cmd/devtools promotion-gate
-
   # The image is built and checked at the same time as the tests, then only
   # pushed when every check has passed (the "build" job below), so a push waits
   # for the tests and not for the tests plus a build.
@@ -435,11 +414,9 @@ jobs:
 
       - name: Compute image tags
         id: meta
-        env:
-          REF_NAME: ${{ github.ref_name }}
         run: |
           SHORT_SHA="$(echo "${{ github.sha }}" | cut -c1-12)"
-          ENV_TAG="${REF_NAME}"
+          ENV_TAG="main"
           # shellcheck disable=SC2153 # IMAGE_NAME is the workflow-level env var set in the `env:` block above, not a typo for IMAGE_BASE
           IMAGE_BASE="${REGISTRY}/${IMAGE_NAME}"
           {
@@ -451,19 +428,13 @@ jobs:
           # App version shown in the web/PDF footers. A release is the newest
           # frozen docs snapshot (cut by the manual Release workflow) (internal/docs/content/1.N, made with
           # "go run ./cmd/devtools docs-snapshot 1.N"), so the footer, the docs
-          # version list and CHANGELOG.md always agree. main shows exactly that
-          # version, as does test (which cuts it); dev adds the commit,
-          # "1.N+<sha>", because it runs work that may not be released yet. Nothing here asks the GitHub API,
+          # version list and CHANGELOG.md always agree. Nothing here asks the GitHub API,
           # so there is no call that can fail and poison the linker flags.
           RELEASE="$(find internal/docs/content -mindepth 1 -maxdepth 1 -type d -name '1.*' -printf '%f\n' | grep -E '^1\.[0-9]+$' | sort -t. -k2 -n | tail -n 1)"
           if [ -z "$RELEASE" ]; then
             RELEASE="1.0"
           fi
-          if [ "${ENV_TAG}" = "main" ] || [ "${ENV_TAG}" = "test" ]; then
-            echo "app_version=${RELEASE}" >> "$GITHUB_OUTPUT"
-          else
-            echo "app_version=${RELEASE}+${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          fi
+          echo "app_version=${RELEASE}" >> "$GITHUB_OUTPUT"
 
   image-check:
     name: Build and check the image (not pushed)
@@ -519,7 +490,7 @@ jobs:
           severity: "CRITICAL,HIGH"
 
   build:
-    needs: [image-meta, image-check, gate, build-test, go-lint, frontend-lint, browser-tests, workflow-lint, govulncheck, trivy-fs, codeql]
+    needs: [image-meta, image-check, build-test, go-lint, frontend-lint, browser-tests, workflow-lint, govulncheck, trivy-fs, codeql]
     # Runs when every job it needs passed or was skipped on purpose (a notes-only
     # change), and never when one failed or the run was cancelled.
     if: ${{ github.event_name != 'pull_request' && !cancelled() && !failure() }}

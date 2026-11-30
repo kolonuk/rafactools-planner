@@ -119,7 +119,7 @@ func releaseDocs(root, changelog string) (version string, released bool, err err
 	return version, true, nil
 }
 
-// runRelease is "devtools release": for the pipeline on the test branch. It
+// runRelease is "devtools release": for the Release workflow. It
 // prints version=... and released=... lines for $GITHUB_OUTPUT.
 func runRelease() error {
 	v, released, err := releaseDocs("internal/docs/content", "CHANGELOG.md")
