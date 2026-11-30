@@ -10,7 +10,6 @@ changed:
   - 1.9: Two-step sign-in exists for the master admin only.
   - 1.9: A month can be reset to blank; months are deliberately never deleted.
   - 1.9: Curly quotes, dashes and accents now print on the PDF; only non-Western-European characters do not.
-  - 1.9: Added the Report a problem feature, and its limits.
   - 1.9: Role changes, member removal, removing a second half and automatic day labels now exist, so they are no longer listed.
   - 1.9: Password reset and change password now exist, and changing the classifications updates existing months;
   - 1.9: Passwords over 72 characters are refused; ticking Parade on a non-parade night now works; activities can be moved between dates.
@@ -42,8 +41,6 @@ These are not mistakes in how you are using the planner.
 - Greek and Cyrillic print on the PDF, but Chinese, Japanese, Korean, Arabic, Hebrew and emoji print as a question mark.
 
 **Site**
-- Problem reports are emailed, not kept in the planner: there is no list of past reports and no status to follow.
-- Taking a screenshot automatically needs a desktop browser that supports it; elsewhere attach a screenshot file.
 - Deleting a squadron removes everything in it at once and cannot be undone; there is no
   way to delete only part of a squadron's data (for example one person's cadet entries) other than
   removing the entries by hand.

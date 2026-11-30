@@ -27,7 +27,7 @@ When the planner runs on a computer you control:
 
 | You need | Why |
 | --- | --- |
-| **Access to the code or the container image.** The source code is public on GitHub under the GNU General Public License version 2 (see [about these docs](about-these-docs#licence-and-copyright)). | To build or pull the planner. |
+| **Access to the code or the container image.** The source code is public on GitHub. | To build or pull the planner. |
 | **A computer that is on when people use it**, with **Docker** (or Go 1.26 if you build from source). | The planner is one small program; the container needs nothing else. |
 | **Somewhere to keep the data**: a folder or volume that survives restarts. | Everything is one SQLite file ([backups](operators-backups)). |
 | **A web address with HTTPS** if people will use it from outside your own network, usually through a reverse proxy. | Logins must not travel unencrypted ([running the site](operators-running)). |
@@ -94,12 +94,7 @@ never put a password or key in a variable.
 | `MAIL_PROVIDER`, `SES_REGION` | variable | `cloudflare`, `gmail`, `google-workspace`, `ses` or `smtp`; see [set up email](operators-email). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `MAIL_FROM` | variable | Your email provider (the presets fill most of these in). A mail server is required from here or from the website. |
 | `MASTER_ADMIN_EMAIL` | variable | Only if you want a master admin. |
-| `SITE_DOMAIN` | variable | Optional. Your site's domain; by default the host of `BASE_URL`. Mail is sent from `no-reply@` it and problem reports go to `issues@` it, unless you set `MAIL_FROM` or `ISSUE_EMAIL`. |
-| `ISSUE_MASKING` | variable | `true` (default) lets people black out parts of a screenshot; `false` only for a site you run for others. |
-
-On your **own** copy keep `ISSUE_MASKING` at `true`: your people can then hide names in a
-screenshot before it reaches you, and the reports go to an address you choose. See
-[report a problem](report-a-problem).
+| `SITE_DOMAIN` | variable | Optional. Your site's domain; by default the host of `BASE_URL`. Mail is sent from `no-reply@` it, unless you set `MAIL_FROM`. |
 
 A helper creates these settings for you (it asks for the password privately, and
 never puts it on a command line). Run it yourself, signed in with `gh auth login`:

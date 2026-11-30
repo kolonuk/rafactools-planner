@@ -99,14 +99,14 @@ func TestGithubSetupSettings(t *testing.T) {
 	}
 	for name, kind := range map[string]string{
 		"RAFACTOOLS_MASTER_ADMIN_EMAIL": "variable", "RAFACTOOLS_MASTER_ADMIN_PASSWORD": "secret",
-		"RAFACTOOLS_SITE_DOMAIN": "variable", "RAFACTOOLS_ISSUE_MASKING": "variable",
+		"RAFACTOOLS_SITE_DOMAIN": "variable",
 	} {
 		if byName[name].Kind != kind {
 			t.Errorf("%s is %q, want %q", name, byName[name].Kind, kind)
 		}
 	}
-	if len(all) != 4 {
-		t.Errorf("%d settings, want 4", len(all))
+	if len(all) != 3 {
+		t.Errorf("%d settings, want 3", len(all))
 	}
 	for _, x := range all {
 		if x.Kind == "variable" && x.Placeholder == "" {

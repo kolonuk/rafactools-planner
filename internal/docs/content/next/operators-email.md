@@ -8,7 +8,7 @@ audience: dev
 # Set up email
 
 For whoever runs the site. The planner sends email for account confirmation, invitations,
-password resets and problem reports. It speaks plain **SMTP**, so any provider that gives you an
+and password resets. It speaks plain **SMTP**, so any provider that gives you an
 SMTP server, a login and a password works. Presets for the common ones mean you only supply what is
 yours.
 
@@ -42,7 +42,6 @@ links during that first run, so do it on a host only you can reach.)
 | `SMTP_PASS` | The password or token. **A secret**: never a plain variable. |
 | `MAIL_FROM` | The address mail is sent as. Must be on a domain your provider has verified. Default: `no-reply@` plus the site's domain (`SITE_DOMAIN`, else the host of `BASE_URL`). |
 | `SES_REGION` | Only for `ses`: the AWS region of your SES account, for example `eu-west-2`. |
-| `ISSUE_EMAIL` | Where problem reports are sent (see [report a problem](report-a-problem)). Default: `issues@` plus the site's domain; `none` switches reporting off. |
 
 Port `465` uses TLS from the first byte; other ports start in plain text and upgrade with STARTTLS.
 The site never sends a password over an unencrypted connection.
@@ -64,12 +63,9 @@ documentation for the plan it currently requires.
    ```
 
    The preset uses `smtp.mx.cloudflare.net`, port `465` and the fixed login name `api_token`.
-4. Notes: a message may be at most 5 MiB (so problem-report screenshots are limited to 3 MB);
+4. Notes: a message may be at most 5 MiB;
    sending to arbitrary addresses needs a paid Workers plan; the sender must be on an onboarded domain,
    or the server answers `550 5.7.1`.
-
-(Cloudflare **Email Routing** only *receives* mail. Use it to forward `issues@your-domain` to your own inbox;
-it is separate from sending.)
 
 ## Gmail (a personal Google account)
 
@@ -156,7 +152,7 @@ These are DNS records on your domain. Your provider shows the exact values.
    `v=spf1 include:<provider's value> ~all`. A domain can only have one SPF record, so merge them.
 2. **DKIM:** the provider gives you a `CNAME` or `TXT` record and then signs your mail. This matters most.
 3. **DMARC:** a `TXT` record at `_dmarc.your-domain`. Start with
-   `v=DMARC1; p=none; rua=mailto:issues@your-domain` and move to `p=quarantine` once SPF and DKIM pass.
+   `v=DMARC1; p=none; rua=mailto:postmaster@your-domain` and move to `p=quarantine` once SPF and DKIM pass.
 4. **Matching From address:** keep `MAIL_FROM` on the domain you verified.
 5. **Check it:** send a test to a Gmail address, choose **Show original**, and look for SPF, DKIM and
    DMARC all saying `PASS`.

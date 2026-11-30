@@ -88,18 +88,3 @@ func TestEmojiWorkInEveryTextField(t *testing.T) {
 	wantStatus(t, c.get("/programmes/"+pid+"/history"), 200)
 	wantStatus(t, c.get("/squadron/security-log.csv"), 200)
 }
-
-func TestEmojiInInvitesReportsAndReferences(t *testing.T) {
-	app := newApp(t, withReports(true))
-	email := app.owner("2402")
-	c := app.login(email)
-
-	postReport(t, c, map[string]string{"description": "It broke 😀 " + fun, "expected": "Should work 🎉", "category": "bug"}, nil)
-	rep, _ := app.mail.lastReport(t)
-	if !strings.Contains(rep.Body, "It broke 😀 "+fun) || !strings.Contains(rep.Body, "Should work 🎉") {
-		t.Errorf("the report lost its emoji:\n%s", rep.Body)
-	}
-	if !strings.Contains(rep.Subject, "😀") {
-		t.Errorf("subject = %q", rep.Subject)
-	}
-}

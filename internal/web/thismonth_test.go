@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -32,7 +33,7 @@ func TestSigningInMakesThisMonthsProgrammeWhenItIsMissing(t *testing.T) {
 	// Signing in again, and opening the dashboard, make no second one.
 	app.loginViaForm(email)
 	c.get("/")
-	if n := count(t, app.db, `SELECT COUNT(*) FROM programmes WHERE squadron_id = `+itoaID(sq)); n != 1 {
+	if n := count(t, app.db, `SELECT COUNT(*) FROM programmes WHERE squadron_id = `+strconv.FormatInt(sq, 10)); n != 1 {
 		t.Errorf("%d programmes, want 1", n)
 	}
 }
@@ -91,7 +92,7 @@ func TestThePastCannotBeCreatedFromTheForm(t *testing.T) {
 			t.Errorf("%s: the message has its internal prefix: %s", name, page)
 		}
 	}
-	if n := count(t, app.db, `SELECT COUNT(*) FROM programmes WHERE squadron_id = `+itoaID(sq)+` AND year*12+month < 2036*12+6`); n != 0 {
+	if n := count(t, app.db, `SELECT COUNT(*) FROM programmes WHERE squadron_id = `+strconv.FormatInt(sq, 10)+` AND year*12+month < 2036*12+6`); n != 0 {
 		t.Errorf("%d historic programmes exist", n)
 	}
 	if resp := c.post("/programmes", url.Values{"year": {"2036"}, "month": {"7"}}); resp.StatusCode != http.StatusSeeOther {

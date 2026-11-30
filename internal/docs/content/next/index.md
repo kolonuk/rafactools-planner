@@ -31,7 +31,6 @@ For everyone with a login: owners, editors and viewers.
 | [Activities](activities) | The built-in and your own activities offered in the grid, and suggestions from cadets |
 | [PDF export](pdf-export) | What the PDF contains and its limits |
 | [Security and privacy](security-and-privacy) | What is stored, for how long, and who can see it |
-| [Report a problem](report-a-problem) | Reporting something that went wrong, screenshots, and what is sent |
 | [Known limits](known-limits) | Things the planner cannot do |
 | [Troubleshooting](troubleshooting) | What each message means and what to do |
 

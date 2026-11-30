@@ -58,15 +58,6 @@ func (d Dynamic) SendPasswordReset(to, baseURL, token string) error {
 	return s.SendPasswordReset(to, baseURL, token)
 }
 
-func (d Dynamic) SendIssueReport(to string, r IssueReport) error {
-	s, err := d.sender()
-	if err != nil {
-		log.Printf("mail not sent: %v", err)
-		return err
-	}
-	return s.SendIssueReport(to, r)
-}
-
 // SendMasterViewNotice tells a squadron owner that the site administrator
 // opened their squadron.
 func (d Dynamic) SendMasterViewNotice(to, squadronName, whenUTC string) error {
