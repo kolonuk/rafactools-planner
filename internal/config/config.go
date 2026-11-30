@@ -21,12 +21,12 @@ type Config struct {
 	BasePath     string // path component of BaseURL (e.g. "/rafactools"), derived — see Load
 	SessionKey   string // HMAC secret for CSRF tokens; also seeds cookie signing
 	CookieSecure bool
-	ClaimDomain  string // email domain allowed to claim a squadron, e.g. "rafac.mod.gov.uk"
+	ClaimDomain  string // email domain allowed to create the first account, e.g. "rafac.mod.gov.uk"
 
-	// SkipEmailVerification marks every new claim as verified immediately,
+	// SkipEmailVerification marks every new account as verified immediately,
 	// skipping the confirmation-email step entirely — for dev only. Real
 	// environments (test/prod) must never set this: it removes the one
-	// check that a claim's email address is real and reachable.
+	// check that a new account's email address is real and reachable.
 	SkipEmailVerification bool
 
 	// MasterAdminEmail / MasterAdminPassword configure the one site-wide
@@ -75,13 +75,8 @@ type Config struct {
 	// master admin may have saved the rest in the database.
 	MailEnvError error
 
-	// DisableSignups closes the claim-a-squadron form, for example on a copy
-	// that holds real data. Existing accounts, invites and password resets
-	// still work.
-	DisableSignups bool
-
 	// TurnstileSiteKey / TurnstileSecret (TURNSTILE_SITE_KEY, TURNSTILE_SECRET)
-	// switch on the Cloudflare Turnstile check on the login, claim-a-squadron
+	// switch on the Cloudflare Turnstile check on the login, create-account
 	// and delete-squadron forms. Set both or neither; with neither, no check
 	// runs and no third-party script is loaded. The secret belongs in a secret.
 	TurnstileSiteKey string
@@ -116,7 +111,6 @@ func Load() (Config, error) {
 		IssueEmail:               strings.TrimSpace(os.Getenv("ISSUE_EMAIL")),
 		IssueMasking:             getenvBool("ISSUE_MASKING", true),
 		AllowLogMail:             getenvBool("ALLOW_LOG_MAIL", false),
-		DisableSignups:           getenvBool("DISABLE_SIGNUPS", false),
 		BankHolidaysURL:          getenv("BANK_HOLIDAYS_URL", "https://www.gov.uk/bank-holidays.json"),
 		TurnstileSiteKey:         strings.TrimSpace(os.Getenv("TURNSTILE_SITE_KEY")),
 		TurnstileSecret:          strings.TrimSpace(os.Getenv("TURNSTILE_SECRET")),

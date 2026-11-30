@@ -15,55 +15,61 @@ func (s *server) privacyPage(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, "privacy", "Privacy notice", nil)
 }
 
-// signupsOpen turns the claim form off when DISABLE_SIGNUPS is set. Invites,
-// sign-in and password reset are unaffected.
-func (s *server) signupsOpen(next http.HandlerFunc) http.HandlerFunc {
+// setupOpen lets the setup form through only while the site has no squadron.
+// Once the squadron exists the form is closed for good: everyone else joins by
+// invite.
+func (s *server) setupOpen(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if s.Cfg.DisableSignups {
-			s.renderError(w, r, http.StatusForbidden, "Sign-ups are closed", "New squadrons can't be claimed on this site. If your squadron already has an account, ask an owner to invite you.")
+		open, err := s.Auth.SetupOpen()
+		if err != nil {
+			log.Printf("setup check: %v", err)
+			s.renderError(w, r, http.StatusInternalServerError, "Create account", "Something went wrong. Try again.")
+			return
+		}
+		if !open {
+			s.renderError(w, r, http.StatusForbidden, "Setup is complete", "This site already has its squadron. If you belong to it, ask an owner to invite you.")
 			return
 		}
 		next(w, r)
 	}
 }
 
-func (s *server) claimForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "claim", "Claim your squadron", map[string]any{"ClaimDomain": s.Auth.ClaimDomain()})
+func (s *server) setupForm(w http.ResponseWriter, r *http.Request) {
+	s.render(w, r, "setup", "Create account", map[string]any{"ClaimDomain": s.Auth.ClaimDomain()})
 }
 
-func (s *server) claimSubmit(w http.ResponseWriter, r *http.Request) {
+func (s *server) setupSubmit(w http.ResponseWriter, r *http.Request) {
 	if !s.checkCSRF(r) {
-		s.renderError(w, r, http.StatusBadRequest, "Claim your squadron", "Form expired, try again.")
+		s.renderError(w, r, http.StatusBadRequest, "Create account", "Form expired, try again.")
 		return
 	}
-	if !s.turnstileOK(r) {
-		s.render(w, r, "claim", "Claim your squadron", map[string]any{
+	fail := func(msg string) {
+		s.render(w, r, "setup", "Create account", map[string]any{
 			"ClaimDomain": s.Auth.ClaimDomain(),
-			"Error":       turnstileFailMsg,
+			"Error":       msg,
 		})
+	}
+	if !s.turnstileOK(r) {
+		fail(turnstileFailMsg)
 		return
 	}
 	email := r.FormValue("email")
 	password := r.FormValue("password")
-	squadronName := r.FormValue("squadron_name")
 
 	yourName, nameErr := auth.CheckDisplayName(r.FormValue("display_name"))
 	var token string
 	var userID int64
 	err := nameErr
 	if err == nil {
-		userID, token, err = s.Auth.ClaimSquadron(email, password, squadronName)
+		userID, token, err = s.Auth.CreateFirstAccount(email, password, r.FormValue("squadron_number"), r.FormValue("squadron_name"))
 	}
 	if err != nil {
-		s.render(w, r, "claim", "Claim your squadron", map[string]any{
-			"ClaimDomain": s.Auth.ClaimDomain(),
-			"Error":       err.Error(),
-		})
+		fail(err.Error())
 		return
 	}
 	if yourName != "" {
 		if err := s.Auth.SetDisplayName(userID, yourName); err != nil {
-			log.Printf("set name on claim: %v", err)
+			log.Printf("set name on setup: %v", err)
 		}
 	}
 
@@ -71,12 +77,12 @@ func (s *server) claimSubmit(w http.ResponseWriter, r *http.Request) {
 	// config.Config.SkipEmailVerification): the account is already verified,
 	// there's no token to email, and no email gets sent at all.
 	if token == "" {
-		http.Redirect(w, r, s.url("/login?claimed=1"), http.StatusSeeOther)
+		http.Redirect(w, r, s.url("/login?created=1"), http.StatusSeeOther)
 		return
 	}
 
 	if err := s.Mail.SendVerification(email, s.Cfg.BaseURL, token); err != nil {
-		s.renderError(w, r, http.StatusInternalServerError, "Claim your squadron", "Account created, but the confirmation email failed to send. Contact an admin.")
+		s.renderError(w, r, http.StatusInternalServerError, "Create account", "Account created, but the confirmation email failed to send. Contact an admin.")
 		return
 	}
 	http.Redirect(w, r, s.url("/check-email?email="+url.QueryEscape(email)), http.StatusSeeOther)
@@ -106,10 +112,11 @@ func (s *server) loginForm(w http.ResponseWriter, r *http.Request) {
 		extra["Flash"] = "Your squadron and all its data have been deleted."
 	case r.URL.Query().Get("reset") == "1":
 		extra["Flash"] = "Password changed. Log in with your new password."
-	case r.URL.Query().Get("transfer") == "1":
-		extra["Flash"] = "Your account is switched off while its move to another squadron waits. Check your email: it has a link to cancel the move."
-	case r.URL.Query().Get("claimed") == "1":
-		extra["Flash"] = "Squadron claimed — you can log in now (dev mode: no email verification)."
+	case r.URL.Query().Get("created") == "1":
+		extra["Flash"] = "Account created — you can log in now (dev mode: no email verification)."
+	}
+	if open, err := s.Auth.SetupOpen(); err == nil {
+		extra["SetupOpen"] = open
 	}
 	s.render(w, r, "login", "Log in", extra)
 }
@@ -129,7 +136,7 @@ func (s *server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, auth.ErrEmailNotVerified):
 			msg = "Confirm your email first — check your inbox for the verification link."
-		case errors.Is(err, auth.ErrAccountInactive), errors.Is(err, auth.ErrTempPasswordExpired), errors.Is(err, auth.ErrTransferWaiting):
+		case errors.Is(err, auth.ErrAccountInactive), errors.Is(err, auth.ErrTempPasswordExpired):
 			// Only reached with the right password, so this says nothing to
 			// someone guessing which addresses have accounts.
 			msg = err.Error() + "."

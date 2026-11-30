@@ -34,7 +34,7 @@ stuck or unreadable database takes the container out of service instead of looki
 
 ## Pages that need no sign-in
 
-Besides `/health`, these are public: the login, claim, forgot-password and privacy pages, the
+Besides `/health`, these are public: the login, setup, forgot-password and privacy pages, the
 help pages under `/docs` (what you are reading), and the site's static files. If you put another
 login in front of the planner (for example at the proxy), exempt `/docs` and `/health` if you want
 the help and health checks to keep working for people and tools that are not signed in. The help

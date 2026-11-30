@@ -191,7 +191,7 @@ func TestUnknownPathsReturn404(t *testing.T) {
 func TestSecurityHeaders(t *testing.T) {
 	for _, secure := range []bool{false, true} {
 		app := newApp(t, func(c *config.Config) { c.CookieSecure = secure })
-		for _, path := range []string{"/login", "/claim", "/health", "/nope", "/static/css/app.css"} {
+		for _, path := range []string{"/login", "/setup", "/health", "/nope", "/static/css/app.css"} {
 			resp := app.anon().get(path)
 			resp.Body.Close()
 			h := resp.Header
@@ -285,7 +285,7 @@ func TestLoginRateLimit(t *testing.T) {
 	})
 
 	t.Run("other auth endpoints share the limit", func(t *testing.T) {
-		for _, p := range []string{"/claim", "/invite/abc"} {
+		for _, p := range []string{"/setup", "/invite/abc"} {
 			resp := attacker.postRaw(p, url.Values{})
 			resp.Body.Close()
 			if resp.StatusCode != http.StatusTooManyRequests {

@@ -91,7 +91,7 @@ func runValidateHTML() error {
 		if err != nil {
 			return err
 		}
-		resp, err := client.PostForm(srv.URL+path, url.Values{"csrf": {tok}, "email": {"oc.1@rafac.mod.gov.uk"}, "password": {"a long enough password"}})
+		resp, err := client.PostForm(srv.URL+path, url.Values{"csrf": {tok}, "email": {"oc.1@rafac.mod.gov.uk"}, "squadron_number": {"1"}, "password": {"a long enough password"}})
 		if err != nil {
 			return err
 		}
@@ -114,14 +114,14 @@ func runValidateHTML() error {
 		return os.WriteFile(filepath.Join(pagesDir, name+".html"), []byte(page), 0o600)
 	}
 
-	for _, p := range []string{"login", "claim", "forgot"} {
+	for _, p := range []string{"login", "setup", "forgot"} {
 		if err := save(p, "/"+p); err != nil {
 			return err
 		}
 	}
-	// Claim a squadron (dev mode skips the confirmation email) and sign
+	// Set the site up (dev mode skips the confirmation email) and sign
 	// in, so the programme pages below can be validated.
-	if err := post("/claim"); err != nil {
+	if err := post("/setup"); err != nil {
 		return err
 	}
 	if err := post("/login"); err != nil {
@@ -151,7 +151,7 @@ func runValidateHTML() error {
 	if err := save("copy-month", loc+"/copy"); err != nil {
 		return err
 	}
-	for name, path := range map[string]string{"time-off": "/time-off", "activities": "/activities", "account-transfer": "/account/transfer", "instructors": "/instructors", "account": "/account", "squadron-settings": "/squadron", "report": "/report", "privacy": "/privacy"} {
+	for name, path := range map[string]string{"time-off": "/time-off", "activities": "/activities", "instructors": "/instructors", "account": "/account", "squadron-settings": "/squadron", "report": "/report", "privacy": "/privacy"} {
 		if err := save(name, path); err != nil {
 			return err
 		}

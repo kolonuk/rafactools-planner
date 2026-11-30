@@ -58,8 +58,8 @@ TLS, secrets and redeploying belong to whoever runs the image (the docs page
 - [ ] **[P3 usability]** **More site settings on the website.** The Email settings page
   (database over environment, encrypted password, test button) is built for mail only.
   Candidates for the same page: `ISSUE_EMAIL` and `ISSUE_MASKING` (they are read once
-  at start-up today, so the report link needs a restart), the claim domain, and
-  `DISABLE_SIGNUPS`. Also: a "mail not set up" mode that lets the master admin sign in
+  at start-up today, so the report link needs a restart), and the
+  first-account email domain. Also: a "mail not set up" mode that lets the master admin sign in
   and configure mail on a brand-new site without `ALLOW_LOG_MAIL`.
 
 - [ ] **[P4 nicety]** **Squadron crest/logo image** in the PDF header. The website link is done;

@@ -29,10 +29,10 @@ configuration file. See `.env.template` in the repository for an annotated copy.
 | `DB_PATH` | `/data/rafactools.db` | Where the SQLite database file lives. The directory must be writable. |
 | `BASE_URL` | `http://localhost:8080` | The public address, used in links inside emails. A path in it (for example `https://example.org/planner`) becomes the prefix of every link the site generates. |
 | `COOKIE_SECURE` | `true` | Mark cookies HTTPS-only and send the HSTS header. Set `false` **only** for plain-HTTP local use. |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | empty | Optional [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) keys (site key and secret key of one widget). When both are set, the login, claim, accept-invite and delete-squadron forms include the Turnstile check and the server verifies it with Cloudflare before acting. Set both or neither. With neither the check is off and the pages do not load anything from Cloudflare. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | empty | Optional [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) keys (site key and secret key of one widget). When both are set, the login, setup, accept-invite and delete-squadron forms include the Turnstile check and the server verifies it with Cloudflare before acting. Set both or neither. With neither the check is off and the pages do not load anything from Cloudflare. |
 | `BANK_HOLIDAYS_URL` | `https://www.gov.uk/bank-holidays.json` | Where the list of UK bank holidays is fetched from, about once a month (and after a failed try, no sooner than six hours later). The site needs to reach it. The list is kept in the database, so a failed fetch changes nothing. Set it to `off` to stop fetching: months then get no bank-holiday closures from the list. Only the web address is sent: no squadron or personal data. |
-| `CLAIM_DOMAIN` | `rafac.mod.gov.uk` | Email domain allowed to claim a squadron. |
-| `SKIP_EMAIL_VERIFICATION` | `false` | Marks every claimed squadron as confirmed immediately. **Development only**: it removes the proof that the address is real. |
+| `CLAIM_DOMAIN` | `rafac.mod.gov.uk` | Email domain the first account must use. Invited members can use any address. |
+| `SKIP_EMAIL_VERIFICATION` | `false` | Marks every new account as confirmed immediately. **Development only**: it removes the proof that the address is real. |
 | `MASTER_ADMIN_EMAIL`, `MASTER_ADMIN_PASSWORD` | empty | The optional site-wide **master admin** (see below). The password only **seeds** the account: once one is stored in the database that one has priority. |
 | `MASTER_ADMIN_RESET_PASSWORD` | `false` | Set to `true` for one start to replace the stored master admin password with `MASTER_ADMIN_PASSWORD` (recovery). |
 | `SITE_DOMAIN` | the host of `BASE_URL` | The site's domain. It is the default for the `no-reply@` sender and the `issues@` address for problem reports. Empty for `localhost` or an IP address. |
@@ -42,7 +42,6 @@ configuration file. See `.env.template` in the repository for an annotated copy.
 | `SES_REGION` | empty | Only for `MAIL_PROVIDER=ses`: the AWS region, for example `eu-west-2`. |
 | `SMTP_HOST` | none (**required** unless `MAIL_PROVIDER` or the website supplies it, or `ALLOW_LOG_MAIL`) | Mail server. Without any, the site refuses to start (see below). |
 | `ALLOW_LOG_MAIL` | `false` | **Development only.** Lets the site start without `SMTP_HOST`, writing the emails it would send, links included, to the log. |
-| `DISABLE_SIGNUPS` | `false` | `true` closes the claim-a-squadron form (it answers `403` and the login page stops linking to it). People already signed up, invitations and password resets keep working. Use it on a copy that holds real data. |
 | `MASTER_ADMIN_RESET_2FA` | `false` | Set to `true` for one start to clear the master admin's two-step sign-in if the authenticator app is lost; then remove it. |
 | `SMTP_PORT` | `587` | Mail port. Port `465` uses TLS from the start; other ports use plain SMTP and upgrade with STARTTLS if the server offers it. |
 | `SMTP_USER`, `SMTP_PASS` | empty | Mail login, if the server needs one. |
@@ -102,14 +101,14 @@ How it works:
   `MASTER_ADMIN_PASSWORD`; that signs the account out everywhere. **Changing the email**
   removes the previous master admin and creates the new one. There is never more than one.
 - **It is never promoted from an ordinary account.** If the email already belongs to
-  a member of a squadron, the site logs an error and does not create a master admin:
+  a member of the squadron, the site logs an error and does not create a master admin:
   remove that account first.
 - **A weak or missing starting password is refused** (under 12 characters, over 72, or empty, when one is needed): the site
   keeps running but logs `ERROR master admin NOT configured` and creates nothing.
   Check the log after a deployment.
 - The account lives in a hidden squadron numbered `master`, which cannot clash with a
   real squadron and is not offered in the squadron list.
-- It cannot be created from the website: not by claiming, inviting or editing members.
+- It cannot be created from the website: not by the setup page, by inviting or by editing members.
 
 What the master admin can do: sign in like anyone else, open **Your details**, and
 under **Switch squadron** pick any squadron. From then on, until they switch back
