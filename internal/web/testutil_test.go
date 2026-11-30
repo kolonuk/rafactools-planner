@@ -111,16 +111,22 @@ func (a *testApp) anon() *client {
 	}}
 }
 
-// owner claims squadron `number`, confirms the emailed token and returns the
-// owner's email.
+// owner creates squadron `number` with a verified owner, directly in the
+// database (the site's own setup form only ever makes the first squadron), and
+// returns the owner's email.
 func (a *testApp) owner(number string) string {
 	a.t.Helper()
 	email := "oc." + number + "@rafac.mod.gov.uk"
-	_, token, err := a.auth.ClaimSquadron(email, testPassword, number+" Sqn")
+	hash, err := bcrypt.GenerateFromPassword([]byte(testPassword), auth.HashCost)
 	if err != nil {
 		a.t.Fatal(err)
 	}
-	if err := a.auth.VerifyEmail(token); err != nil {
+	res, err := a.db.Exec(`INSERT INTO squadrons (number, name) VALUES (?, ?)`, number, number+" Sqn")
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	sqID, _ := res.LastInsertId()
+	if _, err := a.db.Exec(`INSERT INTO users (squadron_id, email, password_hash, role, email_verified_at) VALUES (?, ?, ?, 'owner', CURRENT_TIMESTAMP)`, sqID, email, string(hash)); err != nil {
 		a.t.Fatal(err)
 	}
 	return email

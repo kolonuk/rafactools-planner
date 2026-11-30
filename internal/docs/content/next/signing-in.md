@@ -25,12 +25,8 @@ addresses are not case-sensitive.
 If the site's operator has turned on Cloudflare Turnstile, the login form shows a short check
 above the **Log in** button. If it fails or times out you see "The human check failed or timed out.
 Reload the page and try again." Your password is not tried until the check passes. The check is
-also on the [claim page](app:/claim), on the page where you accept an invite and on **Delete this squadron**. It is off unless the operator
+also on the [setup page](app:/setup), on the page where you accept an invite and on **Delete this squadron**. It is off unless the operator
 sets it up ([configuration](operators-configuration)).
-
-## Switched off while a move waits
-
-If you asked to [move your login to another squadron](account-transfer), your account cannot sign in until an owner there decides. The sign-in page says so; use the link in the email to cancel the move if you changed your mind.
 
 ## Staying signed in
 

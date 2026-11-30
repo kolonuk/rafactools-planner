@@ -102,21 +102,12 @@ func (s *server) squadronSettings(w http.ResponseWriter, r *http.Request) {
 	if suggest.HasToken {
 		suggestURL = s.suggestURL(suggest.Token)
 	}
-	canMove := map[int64]bool{}
-	for _, m := range members {
-		canMove[m.ID] = m.ID != u.ID && m.Active && s.Auth.MovableReason(m.ID) == nil
-	}
-	incoming, inErr := s.Auth.IncomingTransfers(u.SquadronID)
-	outgoing, outErr := s.Auth.OutgoingTransfers(u.SquadronID)
 	region, _ := s.Store.SquadronHolidayRegion(u.SquadronID)
 	reminder, _ := s.Store.ReminderDays(u.SquadronID)
 	s.render(w, r, "squadron_settings", "Squadron settings", map[string]any{
-		"CanMove":             canMove,
 		"Suggest":             suggest,
 		"SuggestURL":          suggestURL,
 		"UniformRows":         uniformRows,
-		"Incoming":            s.transferViews(incoming, inErr),
-		"Outgoing":            s.transferViews(outgoing, outErr),
 		"HolidayRegion":       region,
 		"ReminderDays":        reminder,
 		"Share":               shareData,
@@ -282,7 +273,7 @@ func (s *server) memberRemove(w http.ResponseWriter, r *http.Request) {
 // database error) for anything else.
 func (s *server) memberError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, auth.ErrLastOwner), errors.Is(err, auth.ErrInvalidRole), errors.Is(err, auth.ErrSelfAction), errors.Is(err, auth.ErrMemberInactive), errors.Is(err, auth.ErrTransferWaiting):
+	case errors.Is(err, auth.ErrLastOwner), errors.Is(err, auth.ErrInvalidRole), errors.Is(err, auth.ErrSelfAction), errors.Is(err, auth.ErrMemberInactive):
 		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", err.Error())
 	case errors.Is(err, auth.ErrNotMember):
 		s.renderError(w, r, http.StatusNotFound, "Squadron settings", err.Error())

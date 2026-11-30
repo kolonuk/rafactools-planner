@@ -15,7 +15,6 @@
   <button type="submit">Save</button>
 </form>
 
-<p><a href="{{url "/account/transfer"}}">Move my login to another squadron</a></p>
 
 {{if .Squadrons}}
 <h2>Switch squadron</h2>
@@ -140,7 +139,7 @@
 </form>
 {{else if .EmailChangeFixed}}
 <h2>Email address</h2>
-<p class="muted">Your address is on the RAFAC domain, which is what your squadron was claimed with, so it can't be changed here.</p>
+<p class="muted">Your address is on the RAFAC domain, so it can't be changed here.</p>
 {{end}}
 
 <h2>Change password</h2>

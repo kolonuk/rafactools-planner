@@ -1,17 +1,15 @@
-// Package auth handles claiming a squadron, inviting members, email
+// Package auth handles first-time setup, inviting members, email
 // confirmation, login sessions and CSRF tokens.
 //
 // There are two ways to get an account:
-//  1. Claim: the first person to sign up with an email matching
-//     snco.<number>@<domain> or oc.<number>@<domain> creates that squadron
-//     and becomes its owner. Each squadron number can only be claimed once.
-//     This path self-restricts to the RAFAC domain and still requires
-//     clicking an emailed confirmation link, since anyone can type any email
-//     into the claim form.
-//  2. Invite: an existing member of a squadron invites any email address.
-//     Accepting the invite link creates the account immediately verified —
-//     the invite link landing in that inbox is itself the proof, and the
-//     inviting member is vouching for them.
+//  1. Setup: while the site has no squadron, one person creates the squadron
+//     and its first owner account. The email address must be on the configured
+//     RAFAC domain, and still has to be confirmed through an emailed link.
+//     Once the squadron exists, setup is closed for good.
+//  2. Invite: an owner invites any email address to the squadron. Accepting
+//     the invite link creates the account immediately verified: the invite
+//     link landing in that inbox is itself the proof, and the owner is
+//     vouching for them.
 package auth
 
 import (
@@ -33,36 +31,31 @@ import (
 )
 
 var (
-	ErrEmailDomainNotAllowed = errors.New("email must be your squadron's snco.<number>@ or oc.<number>@ address")
-	ErrSquadronTaken         = errors.New("that squadron number has already been claimed")
+	ErrEmailDomainNotAllowed = errors.New("email must be a RAFAC email address")
+	ErrSetupClosed           = errors.New("setup is already done: ask an owner to invite you")
+	ErrSquadronNumberInvalid = errors.New("squadron number must be digits only, up to 8 of them")
 	ErrEmailTaken            = errors.New("an account with that email already exists")
 	ErrInvalidCredentials    = errors.New("invalid email or password")
 	ErrEmailNotVerified      = errors.New("email address has not been verified yet")
 	ErrTokenInvalid          = errors.New("verification link is invalid or has expired")
 	ErrInviteInvalid         = errors.New("invite link is invalid, expired, or already used")
-	ErrTransferWaiting       = errors.New("this account is switched off while its move to another squadron waits for an owner there to accept it. Use the link in the email about the move to cancel it, or wait; it ends after 14 days")
 	ErrAccountInactive       = errors.New("this account is inactive: ask an owner of your squadron to make it active again")
 	ErrTempPasswordExpired   = errors.New("that temporary password has expired: use \"Forgot your password?\", or ask an owner to send a new one")
 )
 
-// claimPattern matches the local-part of an email that's allowed to claim a
-// squadron: snco.<digits> or oc.<digits>, case-insensitive.
-var claimPattern = regexp.MustCompile(`(?i)^(?:snco|oc)\.(\d+)$`)
+// squadronNumberPattern is what a squadron number may look like.
+var squadronNumberPattern = regexp.MustCompile(`^\d{1,8}$`)
 
-// ParseClaimEmail checks email against domain and the snco./oc. prefix
-// convention, returning the squadron number it would claim.
-func ParseClaimEmail(email, domain string) (number string, ok bool) {
+// emailOnDomain reports whether email is a single address on domain.
+func emailOnDomain(email, domain string) bool {
 	email = strings.ToLower(strings.TrimSpace(email))
 	domain = strings.ToLower(strings.TrimSpace(domain))
 	at := strings.LastIndex(email, "@")
-	if at < 0 || email[at+1:] != domain {
-		return "", false
+	if at < 1 || domain == "" || email[at+1:] != domain {
+		return false
 	}
-	m := claimPattern.FindStringSubmatch(email[:at])
-	if m == nil {
-		return "", false
-	}
-	return m[1], true
+	addr, err := mail.ParseAddress(email)
+	return err == nil && addr.Address == email
 }
 
 type User struct {
@@ -122,14 +115,34 @@ func NewService(db *sql.DB, sessionKey string, cookieSecure bool, claimDomain st
 func (s *Service) CookieSecure() bool  { return s.secure }
 func (s *Service) ClaimDomain() string { return s.claimDomain }
 
-// ClaimSquadron creates a brand-new squadron and its first user (role
-// "owner"). squadronName is the free-text display name the claimant chooses,
-// e.g. "2491 (Lyneham) Squadron".
-func (s *Service) ClaimSquadron(email, password, squadronName string) (userID int64, token string, err error) {
+// SetupOpen reports whether the site still has no squadron, which is the only
+// time CreateFirstAccount works. The hidden master-admin squadron does not count.
+func (s *Service) SetupOpen() (bool, error) {
+	var n int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM squadrons WHERE number != ?`, MasterHomeNumber).Scan(&n); err != nil {
+		return false, err
+	}
+	return n == 0, nil
+}
+
+// CreateFirstAccount creates the site's one squadron and its first user (role
+// "owner"). It works only while SetupOpen is true and only for an email on the
+// RAFAC domain. number is the squadron number and squadronName its free-text
+// display name, e.g. "2491 (Lyneham) Squadron".
+func (s *Service) CreateFirstAccount(email, password, number, squadronName string) (userID int64, token string, err error) {
+	return s.createOwner(email, password, number, squadronName, true)
+}
+
+// createOwner does the work of CreateFirstAccount. onlyFirst is false only in
+// tests, which need several squadrons to check that they stay apart.
+func (s *Service) createOwner(email, password, number, squadronName string, onlyFirst bool) (userID int64, token string, err error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	number, ok := ParseClaimEmail(email, s.claimDomain)
-	if !ok {
+	if !emailOnDomain(email, s.claimDomain) {
 		return 0, "", ErrEmailDomainNotAllowed
+	}
+	number = strings.TrimSpace(number)
+	if !squadronNumberPattern.MatchString(number) {
+		return 0, "", ErrSquadronNumberInvalid
 	}
 	if err := checkPassword(password); err != nil {
 		return 0, "", err
@@ -150,12 +163,25 @@ func (s *Service) ClaimSquadron(email, password, squadronName string) (userID in
 	}
 	defer tx.Rollback()
 
-	res, err := tx.Exec(`INSERT INTO squadrons (number, name) VALUES (?, ?)`, number, squadronName)
+	// One statement checks and inserts, so two people setting up at once
+	// cannot both succeed.
+	insert := `INSERT INTO squadrons (number, name) SELECT ?1, ?2`
+	if onlyFirst {
+		insert += ` WHERE NOT EXISTS (SELECT 1 FROM squadrons WHERE number != ?3)`
+	}
+	args := []any{number, squadronName}
+	if onlyFirst {
+		args = append(args, MasterHomeNumber)
+	}
+	res, err := tx.Exec(insert, args...)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
-			return 0, "", ErrSquadronTaken
+			return 0, "", ErrSetupClosed
 		}
 		return 0, "", fmt.Errorf("insert squadron: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return 0, "", ErrSetupClosed
 	}
 	squadronID, err := res.LastInsertId()
 	if err != nil {
@@ -164,8 +190,8 @@ func (s *Service) ClaimSquadron(email, password, squadronName string) (userID in
 
 	// SkipEmailVerification (dev only — see config.Config) marks the owner
 	// verified immediately instead of going through the token+email dance,
-	// so claiming a squadron needs nothing but this form. Never set outside
-	// dev: it removes the one check that the claiming email is real.
+	// so setting up needs nothing but this form. Never set outside
+	// dev: it removes the one check that the setup email is real.
 	userInsert := `INSERT INTO users (squadron_id, email, password_hash, role) VALUES (?, ?, ?, 'owner')`
 	if s.skipEmailVerification {
 		userInsert = `INSERT INTO users (squadron_id, email, password_hash, role, email_verified_at) VALUES (?, ?, ?, 'owner', CURRENT_TIMESTAMP)`
@@ -549,10 +575,6 @@ func (s *Service) Authenticate(email, password string) (*User, error) {
 		return nil, ErrInvalidCredentials
 	}
 	if !u.Active {
-		var waiting int
-		if s.db.QueryRow(`SELECT COUNT(*) FROM account_transfers WHERE user_id = ? AND status = 'pending'`, u.ID).Scan(&waiting) == nil && waiting > 0 {
-			return nil, ErrTransferWaiting
-		}
 		return nil, ErrAccountInactive
 	}
 	if u.MustChangePassword && tempExpires.Valid && time.Now().After(tempExpires.Time) {

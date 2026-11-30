@@ -17,33 +17,33 @@ func displayNameOf(t *testing.T, app *testApp, email string) string {
 	return name
 }
 
-func TestClaimAndInviteFormsTakeAnOptionalName(t *testing.T) {
+func TestSetupAndInviteFormsTakeAnOptionalName(t *testing.T) {
 	app := newApp(t)
 
-	anon := app.anon()
-	tok := scrapeCSRF(t, anon.get("/claim"))
-	if !strings.Contains(body(anon.get("/claim")), `name="display_name"`) {
-		t.Error("the claim form has no name box")
-	}
-	resp := anon.postRaw("/claim", url.Values{"csrf": {tok}, "squadron_name": {"7001 Sqn"}, "email": {"oc.7001@rafac.mod.gov.uk"},
-		"password": {testPassword}, "display_name": {"  Fg Off   Smith "}})
-	if resp.StatusCode != http.StatusSeeOther {
-		t.Fatalf("claim -> %d", resp.StatusCode)
-	}
-	if got := displayNameOf(t, app, "oc.7001@rafac.mod.gov.uk"); got != "Fg Off Smith" {
-		t.Errorf("name = %q, want it tidied", got)
-	}
-
 	// A name that is too long is refused before anything is created.
-	anon = app.anon()
-	tok = scrapeCSRF(t, anon.get("/claim"))
-	resp = anon.postRaw("/claim", url.Values{"csrf": {tok}, "squadron_name": {"7002 Sqn"}, "email": {"oc.7002@rafac.mod.gov.uk"},
+	anon := app.anon()
+	tok := scrapeCSRF(t, anon.get("/setup"))
+	resp := anon.postRaw("/setup", url.Values{"csrf": {tok}, "squadron_number": {"7002"}, "squadron_name": {"7002 Sqn"}, "email": {"oc.7002@rafac.mod.gov.uk"},
 		"password": {testPassword}, "display_name": {strings.Repeat("x", 81)}})
 	if !strings.Contains(body(resp), "at most 80 characters") {
 		t.Error("a too-long name was not refused")
 	}
 	if n := count(t, app.db, `SELECT COUNT(*) FROM users WHERE email = 'oc.7002@rafac.mod.gov.uk'`); n != 0 {
 		t.Error("an account was made for a refused name")
+	}
+
+	anon = app.anon()
+	tok = scrapeCSRF(t, anon.get("/setup"))
+	if !strings.Contains(body(anon.get("/setup")), `name="display_name"`) {
+		t.Error("the setup form has no name box")
+	}
+	resp = anon.postRaw("/setup", url.Values{"csrf": {tok}, "squadron_number": {"7001"}, "squadron_name": {"7001 Sqn"}, "email": {"oc.7001@rafac.mod.gov.uk"},
+		"password": {testPassword}, "display_name": {"  Fg Off   Smith "}})
+	if resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("setup -> %d", resp.StatusCode)
+	}
+	if got := displayNameOf(t, app, "oc.7001@rafac.mod.gov.uk"); got != "Fg Off Smith" {
+		t.Errorf("name = %q, want it tidied", got)
 	}
 
 	// The name box is optional on an invitation too.

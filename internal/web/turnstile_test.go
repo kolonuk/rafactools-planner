@@ -15,7 +15,7 @@ func turnstileApp(t *testing.T) *testApp {
 	return a
 }
 
-func TestTurnstileGuardsLoginClaimAndDelete(t *testing.T) {
+func TestTurnstileGuardsLoginAndDelete(t *testing.T) {
 	app := turnstileApp(t)
 	email := app.owner("501")
 	owner := app.login(email)
@@ -25,7 +25,7 @@ func TestTurnstileGuardsLoginClaimAndDelete(t *testing.T) {
 		return c.postRaw(path, v)
 	}
 
-	for _, path := range []string{"/login", "/claim"} {
+	for _, path := range []string{"/login"} {
 		page := body(app.anon().get(path))
 		if !strings.Contains(page, `data-sitekey="site-key"`) {
 			t.Errorf("%s has no Turnstile widget", path)
@@ -56,16 +56,6 @@ func TestTurnstileGuardsLoginClaimAndDelete(t *testing.T) {
 	}
 	if got := anonPost("/login", login("good")).StatusCode; got != http.StatusSeeOther {
 		t.Errorf("login with good token = %d, want 303", got)
-	}
-
-	claim := url.Values{"email": {"snco.777@rafac.mod.gov.uk"}, "password": {testPassword}}
-	if !strings.Contains(body(anonPost("/claim", claim)), "human check") {
-		t.Error("claim without a Turnstile token was not refused")
-	}
-	var n int
-	app.db.QueryRow(`SELECT COUNT(*) FROM users WHERE email = ?`, "snco.777@rafac.mod.gov.uk").Scan(&n)
-	if n != 0 {
-		t.Error("claim created an account without a Turnstile token")
 	}
 
 	del := url.Values{"confirm_number": {"501"}, "password": {testPassword}}
@@ -122,5 +112,22 @@ func TestTurnstileGuardsInviteAccept(t *testing.T) {
 	}
 	if got := post("good").StatusCode; got != http.StatusSeeOther {
 		t.Errorf("accept with good token = %d, want 303", got)
+	}
+}
+
+func TestTurnstileGuardsSetup(t *testing.T) {
+	app := turnstileApp(t)
+	if page := body(app.anon().get("/setup")); !strings.Contains(page, `data-sitekey="site-key"`) {
+		t.Error("/setup has no Turnstile widget")
+	}
+	c := app.anon()
+	form := url.Values{"csrf": {scrapeCSRF(t, c.get("/setup"))}, "email": {"snco.777@rafac.mod.gov.uk"}, "password": {testPassword}, "squadron_number": {"777"}}
+	if !strings.Contains(body(c.postRaw("/setup", form)), "human check") {
+		t.Error("setup without a Turnstile token was not refused")
+	}
+	var n int
+	app.db.QueryRow(`SELECT COUNT(*) FROM users WHERE email = ?`, "snco.777@rafac.mod.gov.uk").Scan(&n)
+	if n != 0 {
+		t.Error("setup created an account without a Turnstile token")
 	}
 }

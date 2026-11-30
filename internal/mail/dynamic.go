@@ -164,8 +164,8 @@ func (s Sender) SendEmailChanged(to, newEmail string) error {
 			"If that was you, nothing more is needed. If it wasn't, tell an owner of your squadron straight away.\r\n")
 }
 
-// SendNotice sends a plain-text message the caller has written: the reminders and
-// the account-transfer messages. The subject and address must not contain line breaks.
+// SendNotice sends a plain-text message the caller has written: the reminders.
+// The subject and address must not contain line breaks.
 func (d Dynamic) SendNotice(to, subject, body string) error {
 	s, err := d.sender()
 	if err != nil {

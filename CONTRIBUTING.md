@@ -73,7 +73,7 @@ cmd/server/          the app's entry point
 cmd/devtools/        release, docs and GitHub-setup helpers
 cmd/genexamples/     regenerates examples/pdfs/ from made-up data
 internal/
-  auth/              sign-up, invites, sign-in, sessions, CSRF
+  auth/              first-account setup, invites, sign-in, sessions, CSRF
   config/            settings read from the environment
   db/                SQLite and the embedded migrations
   docs/              the in-app help pages and their content

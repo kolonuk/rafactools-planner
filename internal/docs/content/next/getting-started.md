@@ -1,34 +1,37 @@
 ---
 title: Getting started
 order: 10
-summary: Claiming a squadron and confirming your email.
+summary: Creating the first account and confirming your email.
 since: 1.0
 audience: user
 changed:
   - 1.14: A button at the right of the top bar switches between light and dark.
-  - 1.10: The claim form has an optional Your name box.
+  - 1.10: The first-account form has an optional Your name box.
 ---
 # Getting started
 
-Each squadron is set up once, by one person, who becomes its **owner**.
-Everyone else joins by invitation (see [roles and invites](roles-and-invites)).
+This site runs one squadron. The first person to open it creates the squadron and its first
+**owner** account; everyone else joins by invitation from an owner (see
+[roles and invites](roles-and-invites)).
 
-## Claim your squadron
+## Create the first account
 
-1. Open **Claim it** on the login page, or go to the [claim page](app:/claim).
+This is done once, by the person setting the site up. Once the squadron exists, the page is
+closed and the login page no longer links to it.
+
+1. Open **Create account** on the login page, or go to the [setup page](app:/setup).
 2. Fill in the form:
+   - **Squadron number** – digits only, up to 8, for example `1234`.
    - **Squadron display name** – optional, for example `1234 (Sample Town) Squadron`.
      If you leave it empty the squadron is called `1234 Squadron`.
    - **Your name** – optional, for example `Fg Off Smith`. It is shown in member lists and
      suggested as an instructor; you can change it later under *Your details*.
-   - **Email** – must be your squadron's own address, in the form
-     `snco.<number>@<domain>` or `oc.<number>@<domain>` (the page shows the
-     domain your site accepts). The number in the address becomes the squadron number.
+   - **Email** – must be a RAFAC email address: it has to end in the domain the page shows
+     (for example `@rafac.mod.gov.uk`).
    - **Password** – 12 to 72 characters.
-3. Select **Claim squadron**.
+3. Select **Create account**.
 
-A squadron number can be claimed only once. If someone has already claimed it
-you will be told so; ask them to invite you instead.
+If the page says setup is complete, the squadron already exists: ask an owner to invite you.
 
 ## Confirm your email
 

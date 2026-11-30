@@ -45,7 +45,7 @@ trust, and think before choosing **Owner**.
 
 An address can have only one account. Inviting an address that already has an
 account fails when the invite is accepted; nothing about the existing account
-changes. To bring someone who already has a login into your squadron, ask them to [move their login](account-transfer) (only personal email addresses can move).
+changes.
 
 ## Pending invites
 

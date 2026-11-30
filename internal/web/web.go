@@ -87,8 +87,8 @@ type server struct {
 // all into one set would make every file's {{define "content"}} collide,
 // since html/template keeps a single flat namespace per set.
 var pageNames = []string{
-	"claim", "login", "check_email", "invite_accept", "forgot", "reset",
-	"dashboard", "squadron_settings", "programme_edit", "confirm_remove_half", "time_off", "copy_month", "activities", "account_transfer", "transfer_link", "suggest", "confirm_reset_programme",
+	"setup", "login", "check_email", "invite_accept", "forgot", "reset",
+	"dashboard", "squadron_settings", "programme_edit", "confirm_remove_half", "time_off", "copy_month", "activities", "suggest", "confirm_reset_programme",
 	"docs_page", "docs_compare", "instructors", "account", "report", "report_sent", "privacy", "admin_mail", "instructor_edit", "force_password", "email_confirm", "history", "confirm_restore",
 }
 
@@ -130,12 +130,8 @@ func NewRouter(d *Deps) http.Handler {
 	s := &server{Deps: d, pages: loadPages(d.Cfg.BasePath), activity: newActivityLog(), files: newFileCache(64),
 		calendarByIP: newIPLimiter(60, 5*time.Minute), calendarByLink: newIPLimiter(300, 5*time.Minute)}
 
-	if d.Background != nil {
-		go s.sweepTransfers(d.Background)
-	}
-
 	// 20 attempts per 5 minutes per IP on the endpoints worth scripting an
-	// attack against (credential stuffing on login, mass squadron-claim
+	// attack against (credential stuffing on login, mass account-creation
 	// spam, invite-token guessing). Generous enough not to lock out a
 	// fumbling human, tight enough to blunt automation.
 	authLimiter := newIPLimiter(20, 5*time.Minute)
@@ -160,8 +156,8 @@ func NewRouter(d *Deps) http.Handler {
 	mux.HandleFunc("POST /report", reportLimiter.rateLimited(s.withUserOptional(s.reportSubmit)))
 
 	mux.HandleFunc("GET /privacy", s.withUserOptional(s.privacyPage))
-	mux.HandleFunc("GET /claim", s.withUserOptional(s.signupsOpen(s.claimForm)))
-	mux.HandleFunc("POST /claim", authLimiter.rateLimited(s.withUserOptional(s.signupsOpen(s.claimSubmit))))
+	mux.HandleFunc("GET /setup", s.withUserOptional(s.setupOpen(s.setupForm)))
+	mux.HandleFunc("POST /setup", authLimiter.rateLimited(s.withUserOptional(s.setupOpen(s.setupSubmit))))
 	mux.HandleFunc("GET /check-email", s.withUserOptional(s.checkEmail))
 	mux.HandleFunc("GET /verify", s.withUserOptional(s.verify))
 	mux.HandleFunc("GET /login", s.withUserOptional(s.loginForm))
@@ -199,13 +195,6 @@ func NewRouter(d *Deps) http.Handler {
 	mux.HandleFunc("POST /squadron/suggest", s.requireOwner(s.suggestSettings))
 	mux.HandleFunc("GET /squadron/suggest-qr.png", s.requireOwner(s.suggestQR))
 	mux.HandleFunc("POST /squadron/planning", s.requireOwner(s.squadronPlanning))
-	mux.HandleFunc("POST /squadron/members/{memberID}/transfer", authLimiter.rateLimited(s.requireOwner(s.memberTransfer)))
-	mux.HandleFunc("POST /squadron/transfers/{id}/{action}", s.requireOwner(s.transferDecide))
-	mux.HandleFunc("GET /account/transfer", s.requireAuth(s.accountTransferPage))
-	mux.HandleFunc("POST /account/transfer", authLimiter.rateLimited(s.requireAuth(s.accountTransferStart)))
-	mux.HandleFunc("POST /account/transfer/answer", s.requireAuth(s.accountTransferAnswer))
-	mux.HandleFunc("GET /transfer/{token}", s.withUserOptional(s.transferLinkPage))
-	mux.HandleFunc("POST /transfer/{token}/{action}", authLimiter.rateLimited(s.withUserOptional(s.transferLinkAct)))
 	mux.HandleFunc("GET /squadron/security-log.csv", s.requireOwner(s.securityLogCSV))
 	mux.HandleFunc("POST /squadron/delete", authLimiter.rateLimited(s.requireOwner(s.squadronDelete)))
 	mux.HandleFunc("POST /squadron/invites", s.requireOwner(s.inviteCreate))
@@ -365,7 +354,6 @@ func (s *server) render(w http.ResponseWriter, r *http.Request, page, title stri
 		"Error":         "",
 		"Version":       version.Version,
 		"ReportEnabled": s.reportEnabled(),
-		"SignupsOpen":   !s.Cfg.DisableSignups,
 		"RequestID":     requestIDFrom(r.Context()),
 		"TurnstileKey":  s.Cfg.TurnstileSiteKey,
 	}

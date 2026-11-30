@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// One squadron is claimed once; the tests then run in order against it.
+// The site is set up once, with one squadron; the tests then run in order against it.
 const email = "oc.4321@rafac.mod.gov.uk";
 const password = "a long enough password";
 
@@ -25,7 +25,8 @@ test.beforeAll(async ({ browser }) => {
   });
   page.on("dialog", (d) => void d.accept());
 
-  await page.goto("/claim");
+  await page.goto("/setup");
+  await page.fill("input[name=squadron_number]", "4321");
   await page.fill("input[name=squadron_name]", "4321 (Test Town) Squadron");
   await page.fill("input[name=display_name]", "Fg Off Test");
   await page.fill("input[name=email]", email);

@@ -11,9 +11,7 @@ changed:
 
 Your programmes hold your squadron's plans and, in the requirements tracker, cadets'
 names. Running the planner yourself means you decide who can see that data.
-
-A public copy of the planner is also available at <https://rafac.tools>. If you would
-rather not run anything, you can use that instead; this page is for running your own.
+Each copy serves one squadron, and people join it by invitation from an owner.
 
 ## Why run your own copy
 
@@ -34,7 +32,7 @@ When the planner runs on a computer you control:
 | **Somewhere to keep the data**: a folder or volume that survives restarts. | Everything is one SQLite file ([backups](operators-backups)). |
 | **A web address with HTTPS** if people will use it from outside your own network, usually through a reverse proxy. | Logins must not travel unencrypted ([running the site](operators-running)). |
 | **An email provider (SMTP)**, for confirmation, invitation and password reset emails: Cloudflare, Gmail, Google Workspace, Amazon SES or any other ([set up email](operators-email)). | Without it the links are only written to a log ([configuration](operators-configuration)). |
-| **An email domain for claiming squadrons**, set as `CLAIM_DOMAIN`. | Only an address like `snco.<number>@<that domain>` or `oc.<number>@<that domain>` can claim a squadron. The default is the RAFAC domain; change it if yours is different. |
+| **An email domain for the first account**, set as `CLAIM_DOMAIN`. | The first account, which creates the squadron, can only be made with an address on that domain. The default is the RAFAC domain; change it if yours is different. |
 
 ## Try it on your own computer
 
@@ -42,9 +40,9 @@ When the planner runs on a computer you control:
 2. Open `http://localhost:8080`. A second page at `http://localhost:8025` (Mailpit)
    shows every email the planner sends, so you can follow confirmation links without
    a real mail server.
-3. The compose file claims squadrons for the RAFAC domain by default. To try it with
+3. The compose file accepts the RAFAC domain for the first account by default. To try it with
    any address, edit `CLAIM_DOMAIN` in `docker-compose.yml` to a domain you can type
-   (for example `example.org`), then claim a squadron with `oc.1234@example.org`.
+   (for example `example.org`), then create the account on the setup page with an address such as `you@example.org`.
 4. Stop it with Ctrl-C. Your data stays in a Docker volume until you delete it.
 
 This setup uses plain HTTP and a throw-away key: it is for trying things out only.
@@ -97,7 +95,6 @@ never put a password or key in a variable.
 | `BASE_URL`, `CLAIM_DOMAIN`, `COOKIE_SECURE` | variable | The address, your email domain, and `true`. |
 | `MAIL_PROVIDER`, `SES_REGION` | variable | `cloudflare`, `gmail`, `google-workspace`, `ses` or `smtp`; see [set up email](operators-email). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `MAIL_FROM` | variable | Your email provider (the presets fill most of these in). A mail server is required from here or from the website. |
-| `DISABLE_SIGNUPS` | variable | `true` closes the claim form, for a copy holding real data. |
 | `MASTER_ADMIN_EMAIL` | variable | Only if you want a master admin. |
 | `SITE_DOMAIN` | variable | Optional. Your site's domain; by default the host of `BASE_URL`. Mail is sent from `no-reply@` it and problem reports go to `issues@` it, unless you set `MAIL_FROM` or `ISSUE_EMAIL`. |
 | `ISSUE_MASKING` | variable | `true` (default) lets people black out parts of a screenshot; `false` only for a site you run for others. |

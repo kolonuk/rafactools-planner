@@ -8,9 +8,6 @@ paper programme you already use.
 It is free and open source. It would suit any youth group that runs a similar
 parade-night format.
 
-A public copy is running at <https://rafac.tools> if you want to try it without
-installing anything.
-
 ## What you can do with it
 
 - **Plan the month in one place.** Fill in each parade night: the activity and
@@ -18,9 +15,9 @@ installing anything.
   closures. A tracker at the bottom keeps tabs on what still needs covering.
 - **Make it your squadron's own.** Choose your training stages, your parade
   nights (one to seven a week) and your uniform colour key.
-- **Share the work.** The first person from a squadron to sign up with their
-  squadron email claims it and becomes its owner. They can then invite anyone
-  else, with an email invite, as an owner, editor or viewer.
+- **Share the work.** One copy of the planner serves one squadron. The first
+  account is made with a RAFAC email address and becomes the owner. Everyone
+  else joins by an email invite from an owner, as an owner, editor or viewer.
 - **Move things around.** Drag a night's activities to another date, or use the
   Move button if you prefer.
 - **Print it.** Export the month as a PDF laid out like a paper programme.
@@ -50,7 +47,7 @@ docker compose up --build
 ```
 
 Open <http://localhost:8080>. A mailbox viewer at <http://localhost:8025> shows
-the sign-up and invite emails the app would send.
+the confirmation and invite emails the app would send.
 
 For a real deployment, the "Run your own copy" help page
 (`internal/docs/content/next/run-your-own.md`) lists what you need and how to
