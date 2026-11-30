@@ -17,7 +17,7 @@ version-footer feature itself) were pushed directly to `main`, not through
 PRs, so they have no PR number to key off — summarized below as a single
 baseline instead of per-entry.
 
-## Unreleased
+## 1.18
 
 - **feat**: the planner serves one squadron, joined by invitation. The first account is made on a setup page (`/setup`) that works only while the site has no squadron and only with an address on the RAFAC domain (`CLAIM_DOMAIN`); the squadron number is typed in the form. Once the squadron exists the page is closed.
 - **chore**: the claim page (`/claim`), the `DISABLE_SIGNUPS` setting and moving a login between squadrons are removed.
