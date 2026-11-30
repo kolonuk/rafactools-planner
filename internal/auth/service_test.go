@@ -24,7 +24,7 @@ func newService(t *testing.T, skipVerify bool) (*Service, *sql.DB) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	return NewService(d, "unit-test-session-key-0123456789abcdef", false, testDomain, skipVerify), d
+	return NewService(d, "unit-test-session-key-0123456789abcdef", false, skipVerify), d
 }
 
 func claimVerified(t *testing.T, s *Service, number string) (email string, userID int64) {
@@ -343,7 +343,7 @@ func TestCSRFTokens(t *testing.T) {
 		}
 	}
 	// Different server key => different token (rotating SESSION_KEY invalidates forms).
-	other := NewService(nil, "a-completely-different-key-0123456789", false, testDomain, false)
+	other := NewService(nil, "a-completely-different-key-0123456789", false, false)
 	if other.CSRFToken("session-a") == a {
 		t.Error("token independent of server key")
 	}

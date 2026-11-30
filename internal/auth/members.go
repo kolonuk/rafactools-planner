@@ -202,7 +202,7 @@ func (s *Service) CanChangeEmail(userID int64) bool {
 	if err := s.db.QueryRow(`SELECT email, is_master_admin FROM users WHERE id = ?`, userID).Scan(&email, &master); err != nil {
 		return false
 	}
-	return !master && domainOf(email) != strings.ToLower(s.claimDomain)
+	return !master && domainOf(email) != RAFACDomain
 }
 
 // RequestEmailChange starts a change of address. It needs the account's
@@ -218,7 +218,7 @@ func (s *Service) RequestEmailChange(userID int64, newEmail, password string) (t
 		return "", "", ErrNewEmailInvalid
 	}
 	normalized = strings.ToLower(a.Address)
-	if domainOf(normalized) == strings.ToLower(s.claimDomain) {
+	if domainOf(normalized) == RAFACDomain {
 		return "", "", ErrNewEmailOnClaimDomain
 	}
 	var hash string
@@ -285,7 +285,7 @@ func (s *Service) ConfirmEmailChange(token string) (userID int64, oldEmail, newE
 	if err := tx.QueryRow(`SELECT email, active FROM users WHERE id = ?`, userID).Scan(&oldEmail, &active); err != nil || !active {
 		return 0, "", "", ErrEmailChangeInvalid
 	}
-	if domainOf(oldEmail) == strings.ToLower(s.claimDomain) || domainOf(newEmail) == strings.ToLower(s.claimDomain) {
+	if domainOf(oldEmail) == RAFACDomain || domainOf(newEmail) == RAFACDomain {
 		return 0, "", "", ErrEmailChangeNotAllowed
 	}
 	if _, err := tx.Exec(`UPDATE users SET email = ? WHERE id = ?`, newEmail, userID); err != nil {

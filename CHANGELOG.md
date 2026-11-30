@@ -1,7 +1,7 @@
 # Version history
 
 Format: each entry is a release `1.<N>`, the same number as its docs snapshot
-(`internal/docs/content/1.<N>`). `.github/workflows/deploy.yml` bakes the newest
+(`internal/docs/content/1.<N>`). `.github/workflows/ci.yml` bakes the newest
 snapshot's version into the footer and PDF footer: `main` and `test` show `1.<N>`,
 `dev` shows `1.<N>+<commit>`.
 
@@ -17,9 +17,13 @@ version-footer feature itself) were pushed directly to `main`, not through
 PRs, so they have no PR number to key off — summarized below as a single
 baseline instead of per-entry.
 
+## 1.19
+
+- **chore**: the `CLAIM_DOMAIN` setting is removed; the first account must use a `rafac.mod.gov.uk` address.
+
 ## 1.18
 
-- **feat**: the planner serves one squadron, joined by invitation. The first account is made on a setup page (`/setup`) that works only while the site has no squadron and only with an address on the RAFAC domain (`CLAIM_DOMAIN`); the squadron number is typed in the form. Once the squadron exists the page is closed.
+- **feat**: the planner serves one squadron, joined by invitation. The first account is made on a setup page (`/setup`) that works only while the site has no squadron and only with an address on the RAFAC domain; the squadron number is typed in the form. Once the squadron exists the page is closed.
 - **chore**: the claim page (`/claim`), the `DISABLE_SIGNUPS` setting and moving a login between squadrons are removed.
 
 ## 1.17

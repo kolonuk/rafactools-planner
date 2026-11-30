@@ -1,7 +1,7 @@
 {{define "content"}}
 <h1>Create account</h1>
 <p class="muted">This creates your squadron and its first owner account. It works once: after that, everyone else joins by invite.
-  Use your RAFAC email address (it must end in <code>@{{.ClaimDomain}}</code>).
+  Use your RAFAC email address (it must end in <code>@{{.Domain}}</code>).
   Already have an account? <a href="{{url "/login"}}">Log in</a>.</p>
 <form method="post" action="{{url "/setup"}}" class="card">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -15,7 +15,7 @@
     <input type="text" name="display_name" maxlength="80" autocomplete="name">
   </label>
   <label>Email
-    <input type="email" name="email" required placeholder="name@{{.ClaimDomain}}">
+    <input type="email" name="email" required placeholder="name@{{.Domain}}">
   </label>
   <label>Password
     <input type="password" name="password" required minlength="12">

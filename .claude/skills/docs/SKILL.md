@@ -111,18 +111,19 @@ Decided once; do not relitigate without a reason that beats these:
 9. **Verify before writing.** Read the code or run the app for every claim — do
    not write from memory or from `TODO.md`. A number in the docs (days, limits,
    characters) must be traced to the constant in code.
-10. **Releases snapshot the docs, in the pipeline.** A push to `test` is a release: the
-    workflow runs `go run ./cmd/devtools release`, which, if the docs have `next` entries
+10. **Releases snapshot the docs, in the pipeline.** A release is cut by running the manual
+    Release workflow (`gh workflow run release.yml --ref dev`). It runs
+    `go run ./cmd/devtools release`, which, if the docs have `next` entries
     or CHANGELOG.md has a `## Unreleased` section with content, freezes them as the next
     `1.<N>` (relabelling `next` entries and `since: next` in the working copy and the
-    snapshot, copying `next/` to `<N>/`, renaming the changelog heading) and commits that
-    to `test`. Never run `docs-snapshot` by hand for a release; keep writing `next`
-    entries and CHANGELOG `## Unreleased` lines. `test` to `main` is an ordinary push
+    snapshot, copying `next/` to `<N>/`, renaming the changelog heading) and opens a PR
+    `release/1.<N>` into `test`. Never run `docs-snapshot` by hand for a release; keep writing
+    `next` entries and CHANGELOG `## Unreleased` lines. `test` to `main` is an ordinary PR
     that keeps the version. Always promote dev, then test, then main, waiting for CI on each
-    (the pipeline's promotion gate refuses anything else); `dev` shows `1.<N>+<commit>`. The pipeline merges the
-    release commit back into `dev` itself. Never edit a snapshot except
-    to fix a factual or security-relevant error, recorded in its `changed:` list. A build
-    whose version has no snapshot shows the newest docs instead.
+    (the promotion gate refuses anything else); `dev` shows `1.<N>+<commit>`. After a release
+    is merged into `test`, sync it back into `dev` with a PR (see the `promote` skill). Never
+    edit a snapshot except to fix a factual or security-relevant error, recorded in its
+    `changed:` list. A build whose version has no snapshot shows the newest docs instead.
 11. **Done means checked.** Before saying done: run `go test ./internal/docs
     ./internal/web`, read the rendered page in the running app (or the test
     output) for each page you touched, and confirm the page list, version
