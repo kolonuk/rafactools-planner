@@ -1,40 +1,25 @@
 # RAFACTools Planner
 
-Monthly training programme planner for an air cadet squadron. One copy serves
-one squadron: staff edit a shared programme and export it as a PDF.
+Unofficial monthly training planner for an air cadet squadron (or other organisations). Just a small project designed to assist with running a squadron.
 
-- Programmes by month: activity and instructor per class, notes, weekend events, closures
-- Configurable classifications, parade nights and uniform key
-- Owner, editor and viewer roles; people join by email invite
-- PDF and PNG export, calendar feed, programme history
-- Written in Go, stored in a single SQLite file
-
-Built-in help is served at `/docs`.
+- Plan each month: activity, instructor, weekend events, closures
+- Configurable classifications, parade nights and uniform
+- Includes PDF and PNG export, as well integrating with your phone's calendar
 
 ## Run
 
-Requires Docker.
+You must run this docker container on your own server. Although this project attempts to put security first and allows multi-user logins, exposing it to the internet is a risk that only you can decide. Be aware that storing email addresses and names outside of official channels may be against organisational policy.
 
 ```sh
 cp .env.template .env    # set SESSION_KEY to a long random value
 docker compose up --build
 ```
 
-The app is at <http://localhost:8080>. Mailpit at <http://localhost:8025> shows
-outgoing email.
+The app is at <http://localhost:8080>.
 
-The first account is created on the setup page with a RAFAC email address and
-becomes the owner. After that, people join by invite from an owner.
-
-See [run your own copy](internal/docs/content/next/run-your-own.md) for a real
-deployment.
+As per standard setup, the first account created after deployment is the admin, who then creates other users.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Planned work is in [TODO.md](TODO.md) and
-changes are in [CHANGELOG.md](CHANGELOG.md). Do not put real cadet or staff
-details in issues, screenshots or pull requests.
+Contributions welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Planned work is in [TODO.md](TODO.md).
 
-## Licence
-
-GPL-2.0-only. See [LICENSE](LICENSE).
