@@ -102,22 +102,13 @@ func (s *server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	})
 }
 
-func (s *server) requireEditor(next http.HandlerFunc) http.HandlerFunc {
+// requireMember lets any signed-in member through, except a master admin who is
+// only looking at the squadron (read-only).
+func (s *server) requireMember(next http.HandlerFunc) http.HandlerFunc {
 	return s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		u := userFrom(r.Context())
 		if !u.CanEdit() {
-			s.renderError(w, r, http.StatusForbidden, "Forbidden", "Viewers can't make changes.")
-			return
-		}
-		next(w, r)
-	})
-}
-
-func (s *server) requireOwner(next http.HandlerFunc) http.HandlerFunc {
-	return s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		u := userFrom(r.Context())
-		if !u.IsOwner() {
-			s.renderError(w, r, http.StatusForbidden, "Forbidden", "Only the squadron owner can do that.")
+			s.renderError(w, r, http.StatusForbidden, "Forbidden", "This view is read-only.")
 			return
 		}
 		next(w, r)

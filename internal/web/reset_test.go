@@ -36,11 +36,6 @@ func TestResetProgrammeNeedsConfirmationAndEditorAndSameSquadron(t *testing.T) {
 		t.Errorf("other squadron POST = %d, want 404", got)
 	}
 
-	app.member(email, "viewer-reset@example.org", "viewer")
-	viewer := app.login("viewer-reset@example.org")
-	if got := viewer.post("/programmes/"+id+"/reset", url.Values{}).StatusCode; got != http.StatusForbidden {
-		t.Errorf("viewer POST = %d, want 403", got)
-	}
 	if fp, _ := app.store.GetFullProgramme(sq, p.ID); len(fp.Closures) != 1 {
 		t.Fatal("a refused request changed the programme")
 	}

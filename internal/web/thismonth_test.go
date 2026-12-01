@@ -19,13 +19,9 @@ func TestSigningInMakesThisMonthsProgrammeWhenItIsMissing(t *testing.T) {
 		t.Fatal("the month already exists")
 	}
 	c := app.loginViaForm(email) // any user signing in
-	id, err := app.store.FindProgramme(sq, 2036, 6)
+	_, err := app.store.FindProgramme(sq, 2036, 6)
 	if err != nil {
 		t.Fatalf("signing in did not make June 2036: %v", err)
-	}
-	list, _ := app.store.ListVersions(sq, id)
-	if len(list) != 1 || !strings.Contains(list[0].Action, "automatically") || list[0].UserEmail != email {
-		t.Errorf("history = %+v", list)
 	}
 	if !strings.Contains(body(c.get("/")), "June 2036") {
 		t.Error("the dashboard does not list it")
@@ -42,7 +38,7 @@ func TestAnyRoleTriggersItAndEarlierMonthsAreNeverMade(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("2302")
 	sq := app.squadronID(owner)
-	app.member(owner, "vi-month@example.org", "viewer")
+	app.member(owner, "vi-month@example.org")
 	setClock(t, time.Date(2036, 9, 3, 12, 0, 0, 0, time.UTC))
 
 	app.loginViaForm("vi-month@example.org") // a viewer

@@ -16,7 +16,7 @@ import (
 func TestInPlaceEditsOfClosuresNotesAndRequirements(t *testing.T) {
 	app := newApp(t)
 	email := app.owner("1401")
-	app.member(email, "viewer1401@example.org", "viewer")
+	app.member(email, "viewer1401@example.org")
 	sq := app.squadronID(email)
 	c := app.login(email)
 
@@ -72,19 +72,6 @@ func TestInPlaceEditsOfClosuresNotesAndRequirements(t *testing.T) {
 		if got := fp.Requirements[0].Entries[0]; got.CadetName != "Cdt Jones" || got.Note != "passed" {
 			t.Errorf("entry = %+v", got)
 		}
-		versions, err := app.store.ListVersions(sq, p.ID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		seen := map[string]bool{}
-		for _, v := range versions {
-			seen[v.Action] = true
-		}
-		for _, want := range []string{"Edited a closure", "Edited a weekend note", "Edited a requirement category", "Edited a requirement entry"} {
-			if !seen[want] {
-				t.Errorf("the history has no %q line", want)
-			}
-		}
 	})
 
 	t.Run("blank or invalid text is refused and nothing changes", func(t *testing.T) {
@@ -123,12 +110,4 @@ func TestInPlaceEditsOfClosuresNotesAndRequirements(t *testing.T) {
 		}
 	})
 
-	t.Run("a viewer cannot edit", func(t *testing.T) {
-		v := app.login("viewer1401@example.org")
-		wantStatus(t, v.post(closureURL, url.Values{"start_date": {"2030-04-09"}, "end_date": {"2030-04-10"}, "message": {"Hijack"}}), http.StatusForbidden)
-		wantStatus(t, v.post(noteURL, url.Values{"date": {"2030-04-14"}, "text": {"Hijack"}}), http.StatusForbidden)
-		if full().Closures[0].Message == "Hijack" {
-			t.Error("a viewer changed a closure")
-		}
-	})
 }

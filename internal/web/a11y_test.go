@@ -45,7 +45,7 @@ func TestRepeatedActionButtonsHaveDistinguishingLabels(t *testing.T) {
 	}
 
 	settings := body(c.get("/squadron"))
-	for _, want := range []string{`aria-label="Remove ` + email + ` from the squadron"`, `aria-label="Set role for ` + email + `"`} {
+	for _, want := range []string{`aria-label="Remove ` + email + ` from the squadron"`} {
 		if !strings.Contains(settings, want) {
 			t.Errorf("squadron settings lack %s", want)
 		}

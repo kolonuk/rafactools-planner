@@ -41,10 +41,6 @@ func (s *server) ensureThisMonth(u *auth.User) {
 		log.Printf("make this month's programme for squadron %d failed: %v", u.SquadronID, err)
 	} else if made {
 		log.Printf("made this month's programme for squadron %d", u.SquadronID)
-		year, month := programme.CurrentMonth()
-		if p, err := s.Store.FindProgramme(u.SquadronID, year, month); err == nil {
-			s.recordVersion(u.SquadronID, p, u.ID, u.Email, "Created the month automatically when someone signed in")
-		}
 	}
 }
 
@@ -113,7 +109,6 @@ func (s *server) programmeCreate(w http.ResponseWriter, r *http.Request) {
 			log.Printf("copy requirement categories into programme %d: %v", p.ID, err)
 		}
 	}
-	s.recordVersion(u.SquadronID, p.ID, u.ID, u.Email, "Created the month")
 	http.Redirect(w, r, s.url("/programmes/"+strconv.FormatInt(p.ID, 10)), http.StatusSeeOther)
 }
 

@@ -83,8 +83,7 @@ func TestEmojiWorkInEveryTextField(t *testing.T) {
 		}
 	}
 
-	// The PDF is produced, and so is the history and the CSV.
+	// The PDF is produced, and so is the CSV.
 	wantStatus(t, c.get("/programmes/"+pid+"/pdf"), 200)
-	wantStatus(t, c.get("/programmes/"+pid+"/history"), 200)
 	wantStatus(t, c.get("/squadron/security-log.csv"), 200)
 }

@@ -12,8 +12,6 @@ func TestDeleteSquadronNeedsOwnerPasswordAndTypedNumber(t *testing.T) {
 	app := ts.a
 	sqA := app.squadronID(ts.ownerAEmail)
 	sqB := app.squadronID("oc.502@rafac.mod.gov.uk")
-	app.member(ts.ownerAEmail, "editor-del@example.org", "editor")
-	editor := app.login("editor-del@example.org")
 
 	if page := body(ts.ownerA.get("/squadron")); !strings.Contains(page, "Delete this squadron") {
 		t.Error("owner's settings page has no delete section")
@@ -21,10 +19,7 @@ func TestDeleteSquadronNeedsOwnerPasswordAndTypedNumber(t *testing.T) {
 	// post() adds the CSRF token to the map it is given, so build a fresh one each time.
 	good := func() url.Values { return url.Values{"confirm_number": {"501"}, "password": {testPassword}} }
 
-	// Not an editor, not without the password, not with the wrong number.
-	if got := editor.post("/squadron/delete", good()).StatusCode; got != http.StatusForbidden {
-		t.Errorf("editor = %d, want 403", got)
-	}
+	// Not without the password, not with the wrong number.
 	for name, v := range map[string]url.Values{
 		"wrong password": {"confirm_number": {"501"}, "password": {"not the password at all"}},
 		"wrong number":   {"confirm_number": {"502"}, "password": {testPassword}},
@@ -58,7 +53,7 @@ func TestDeleteSquadronNeedsOwnerPasswordAndTypedNumber(t *testing.T) {
 	if users != 0 || programmes != 0 {
 		t.Errorf("left behind: %d users, %d programmes", users, programmes)
 	}
-	if got := editor.get("/").StatusCode; got == http.StatusOK {
+	if got := ts.ownerA.get("/").StatusCode; got == http.StatusOK {
 		t.Error("a deleted squadron's member is still signed in")
 	}
 	if ts.ownerB.get("/").StatusCode != http.StatusOK {

@@ -155,7 +155,7 @@ func TestNobodyBecomesMasterAdminThroughNormalFlows(t *testing.T) {
 	_, ownerID := claimVerified(t, s, "71")
 	var sq int64
 	d.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sq)
-	tok, _ := s.CreateInvite(sq, ownerID, "new@example.org", "owner")
+	tok, _ := s.CreateInvite(sq, ownerID, "new@example.org")
 	s.AcceptInvite(tok, goodPW)
 	if masterCount(t, s) != 0 {
 		t.Error("claim or invite produced a master admin")
@@ -194,7 +194,7 @@ func TestMasterAdminSwitchingSquadrons(t *testing.T) {
 			t.Fatal(err)
 		}
 		u, _ := s.UserBySession(mtok)
-		if !u.ViewingOther || u.SquadronID != targetSq || u.Role != "viewer" || u.CanEdit() || u.IsOwner() || u.ViewedSquadronName == "" {
+		if !u.ViewingOther || u.SquadronID != targetSq || u.Role != "viewer" || u.CanEdit() || u.ViewedSquadronName == "" {
 			t.Errorf("%+v", u)
 		}
 		// only this session switched

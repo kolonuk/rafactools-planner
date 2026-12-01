@@ -150,25 +150,11 @@
 <section class="card">
   <h2>Members</h2>
   <table class="list">
-    <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Email</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
     {{range .Members}}
       <tr>
         <td data-private>{{if .DisplayName}}{{.DisplayName}} <span class="muted">({{.Email}})</span>{{else}}{{.Email}}{{end}}</td>
-        <td>
-          <!-- An explicit button, not an onchange auto-submit: inline event
-               handlers are blocked by the CSP (see securityHeaders in web.go),
-               and a button works without script. -->
-          <form method="post" action="{{url "/squadron/members/" .ID "/role"}}" class="inline">
-            <input type="hidden" name="csrf" value="{{$.CSRF}}">
-            <select name="role">
-              <option value="owner" {{if eq .Role "owner"}}selected{{end}}>Owner</option>
-              <option value="editor" {{if eq .Role "editor"}}selected{{end}}>Editor</option>
-              <option value="viewer" {{if eq .Role "viewer"}}selected{{end}}>Viewer</option>
-            </select>
-            <button type="submit" aria-label="Set role for {{.Email}}">Set</button>
-          </form>
-        </td>
         <td>{{if .Active}}Active{{else}}<strong>Inactive</strong>{{end}}</td>
         <td>
           {{if ne .ID $.SelfID}}
@@ -208,11 +194,11 @@
   <h2>Pending invites</h2>
   {{if .Invites}}
   <table class="list">
-    <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Last sent</th><th scope="col">Expires</th><th scope="col"></th></tr></thead>
+    <thead><tr><th scope="col">Email</th><th scope="col">Last sent</th><th scope="col">Expires</th><th scope="col"></th></tr></thead>
     <tbody>
     {{range .Invites}}
       <tr>
-        <td data-private>{{.Email}}</td><td>{{.Role}}</td><td>{{.SentAt}}</td><td>{{.ExpiresAt}}</td>
+        <td data-private>{{.Email}}</td><td>{{.SentAt}}</td><td>{{.ExpiresAt}}</td>
         <td>
           <form method="post" action="{{url "/squadron/invites/" .Token "/resend"}}" class="inline">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
@@ -233,13 +219,6 @@
   <form method="post" action="{{url "/squadron/invites"}}" class="inline-form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <label>Email <input type="email" name="email" required></label>
-    <label>Role
-      <select name="role">
-        <option value="editor">Editor</option>
-        <option value="viewer">Viewer</option>
-        <option value="owner">Owner</option>
-      </select>
-    </label>
     <button type="submit">Send invite</button>
   </form>
 </section>

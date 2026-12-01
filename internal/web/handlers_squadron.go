@@ -198,9 +198,8 @@ func (s *server) inviteCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	u := userFrom(r.Context())
 	email := r.FormValue("email")
-	role := r.FormValue("role")
 
-	token, err := s.Auth.CreateInvite(u.SquadronID, u.ID, email, role)
+	token, err := s.Auth.CreateInvite(u.SquadronID, u.ID, email)
 	if err != nil {
 		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", err.Error())
 		return
@@ -210,7 +209,7 @@ func (s *server) inviteCreate(w http.ResponseWriter, r *http.Request) {
 	if sq != nil {
 		squadronName = sq.Name
 	}
-	s.audit(r, u.SquadronID, auth.AuditInviteSent, strings.TrimSpace(email)+" as "+role)
+	s.audit(r, u.SquadronID, auth.AuditInviteSent, strings.TrimSpace(email))
 	if err := s.Mail.SendInvite(email, s.Cfg.BaseURL, token, squadronName, u.Email); err != nil {
 		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "Invite created, but the email failed to send.")
 		return
@@ -225,26 +224,6 @@ func (s *server) inviteRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	u := userFrom(r.Context())
 	_ = s.Auth.RevokeInvite(u.SquadronID, r.PathValue("token"))
-	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
-}
-
-func (s *server) memberSetRole(w http.ResponseWriter, r *http.Request) {
-	if !s.checkCSRF(r) {
-		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", "Form expired, try again.")
-		return
-	}
-	u := userFrom(r.Context())
-	memberID, ok := parseID(r, "memberID")
-	if !ok {
-		s.renderError(w, r, http.StatusNotFound, "Not found", "Invalid member.")
-		return
-	}
-	target := s.memberEmail(u.SquadronID, memberID)
-	if err := s.Auth.SetMemberRole(u.SquadronID, memberID, r.FormValue("role")); err != nil {
-		s.memberError(w, r, err)
-		return
-	}
-	s.audit(r, u.SquadronID, auth.AuditMemberRole, target+" to "+r.FormValue("role"))
 	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
 }
 
@@ -273,7 +252,7 @@ func (s *server) memberRemove(w http.ResponseWriter, r *http.Request) {
 // database error) for anything else.
 func (s *server) memberError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, auth.ErrLastOwner), errors.Is(err, auth.ErrInvalidRole), errors.Is(err, auth.ErrSelfAction), errors.Is(err, auth.ErrMemberInactive):
+	case errors.Is(err, auth.ErrLastOwner), errors.Is(err, auth.ErrSelfAction), errors.Is(err, auth.ErrMemberInactive):
 		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", err.Error())
 	case errors.Is(err, auth.ErrNotMember):
 		s.renderError(w, r, http.StatusNotFound, "Squadron settings", err.Error())
@@ -565,7 +544,7 @@ func (s *server) inviteResend(w http.ResponseWriter, r *http.Request) {
 	if sq, err := s.Store.GetSquadron(u.SquadronID); err == nil {
 		squadronName = sq.Name
 	}
-	s.audit(r, u.SquadronID, auth.AuditInviteSent, "sent again: "+inv.Email+" as "+inv.Role)
+	s.audit(r, u.SquadronID, auth.AuditInviteSent, "sent again: "+inv.Email)
 	if err := s.Mail.SendInvite(inv.Email, s.Cfg.BaseURL, inv.Token, squadronName, u.Email); err != nil {
 		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "The invitation was renewed, but the email failed to send.")
 		return

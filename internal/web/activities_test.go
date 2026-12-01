@@ -11,14 +11,11 @@ import (
 func TestActivityListPageAndGridSuggestions(t *testing.T) {
 	app := newApp(t)
 	email := app.owner("1701")
-	app.member(email, "viewer1701@example.org", "viewer")
+	app.member(email, "viewer1701@example.org")
 	sq := app.squadronID(email)
 	c := app.login(email)
 	p, _ := app.store.CreateProgramme(sq, 2030, 4, 1)
 	pid := strconv.FormatInt(p.ID, 10)
-
-	wantStatus(t, app.login("viewer1701@example.org").get("/activities"), http.StatusForbidden)
-	wantStatus(t, app.login("viewer1701@example.org").post("/activities", url.Values{"title": {"Nope"}}), http.StatusForbidden)
 
 	wantRedirect(t, c.post("/activities", url.Values{"title": {"Fieldcraft"}}), "/activities")
 	wantStatus(t, c.post("/activities", url.Values{"title": {"bowling"}}), http.StatusBadRequest)

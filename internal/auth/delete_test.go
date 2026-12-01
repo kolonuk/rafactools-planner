@@ -13,7 +13,7 @@ func TestDeleteSquadronGuards(t *testing.T) {
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sqA)
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, otherID).Scan(&sqB)
 
-	tok, _ := svc.CreateInvite(sqA, ownerID, "ed@example.org", "editor")
+	tok, _ := svc.CreateInvite(sqA, ownerID, "ed@example.org")
 	editorID, _, _ := svc.AcceptInvite(tok, "editorpassword1")
 
 	if err := svc.DeleteSquadron(sqA, ownerID, "wrong password!!", "1234"); err != ErrWrongPassword {
@@ -21,9 +21,6 @@ func TestDeleteSquadronGuards(t *testing.T) {
 	}
 	if err := svc.DeleteSquadron(sqA, ownerID, "ownerpassword1", "9999"); err != ErrConfirmMismatch {
 		t.Errorf("wrong number = %v", err)
-	}
-	if err := svc.DeleteSquadron(sqA, editorID, "editorpassword1", "1234"); err != ErrNoSuchSquadron {
-		t.Errorf("an editor = %v, want refused", err)
 	}
 	if err := svc.DeleteSquadron(sqA, otherID, "ownerpassword1", "1234"); err != ErrNoSuchSquadron {
 		t.Errorf("another squadron's owner = %v, want refused", err)

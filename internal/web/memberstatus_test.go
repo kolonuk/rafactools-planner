@@ -22,7 +22,7 @@ func TestOwnerCanMarkAMemberInactiveAndActive(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1901")
 	oc := app.login(owner)
-	app.member(owner, "ed-act@example.org", "editor")
+	app.member(owner, "ed-act@example.org")
 	editor := app.login("ed-act@example.org")
 	id := memberID(t, app, "ed-act@example.org")
 
@@ -77,26 +77,14 @@ func TestMemberStatusActionsAreOwnerOnlySquadronScopedAndGuarded(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1902")
 	oc := app.login(owner)
-	app.member(owner, "ed-g@example.org", "editor")
+	app.member(owner, "ed-g@example.org")
 	ec := app.login("ed-g@example.org")
 	other := app.login(app.owner("1903"))
-	eid, oid := memberID(t, app, "ed-g@example.org"), memberID(t, app, owner)
+	eid := memberID(t, app, "ed-g@example.org")
 
 	for _, p := range []string{"/active", "/temp-password"} {
-		if got := ec.post("/squadron/members/"+oid+p, url.Values{"active": {"0"}}).StatusCode; got != http.StatusForbidden {
-			t.Errorf("editor POST %s = %d, want 403", p, got)
-		}
 		if got := other.post("/squadron/members/"+eid+p, url.Values{"active": {"0"}}).StatusCode; got != http.StatusNotFound {
 			t.Errorf("another squadron's owner POST %s = %d, want 404 (not a member)", p, got)
-		}
-	}
-	// Self, and the last owner.
-	for name, resp := range map[string]*http.Response{
-		"self inactive": oc.post("/squadron/members/"+oid+"/active", url.Values{"active": {"0"}}),
-		"self temp":     oc.post("/squadron/members/"+oid+"/temp-password", url.Values{}),
-	} {
-		if resp.StatusCode != http.StatusBadRequest {
-			t.Errorf("%s = %d, want 400", name, resp.StatusCode)
 		}
 	}
 	if got := oc.postRaw("/squadron/members/"+eid+"/active", url.Values{"active": {"0"}}).StatusCode; got != http.StatusBadRequest {
@@ -111,7 +99,7 @@ func TestTemporaryPasswordIsEmailedNeverShownAndForcesAChange(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1904")
 	oc := app.login(owner)
-	app.member(owner, "ed-tmp@example.org", "editor")
+	app.member(owner, "ed-tmp@example.org")
 	old := app.login("ed-tmp@example.org")
 	id := memberID(t, app, "ed-tmp@example.org")
 
@@ -183,7 +171,7 @@ func TestFailedTemporaryPasswordEmailChangesNothing(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1905")
 	oc := app.login(owner)
-	app.member(owner, "ed-fail@example.org", "editor")
+	app.member(owner, "ed-fail@example.org")
 	app.mail.tempErr = http.ErrHandlerTimeout
 	id := memberID(t, app, "ed-fail@example.org")
 
@@ -200,7 +188,7 @@ func TestNoTemporaryPasswordForAnInactiveMember(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1906")
 	oc := app.login(owner)
-	app.member(owner, "ed-ina@example.org", "editor")
+	app.member(owner, "ed-ina@example.org")
 	id := memberID(t, app, "ed-ina@example.org")
 	oc.post("/squadron/members/"+id+"/active", url.Values{"active": {"0"}})
 	resp := oc.post("/squadron/members/"+id+"/temp-password", url.Values{})
@@ -213,7 +201,7 @@ func TestInactiveMembersAreNotSuggestedAsInstructors(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1907")
 	oc := app.login(owner)
-	app.member(owner, "ghost-ed@example.org", "editor")
+	app.member(owner, "ghost-ed@example.org")
 	p, _ := app.store.CreateProgramme(app.squadronID(owner), 2033, 1, 1)
 	path := "/programmes/" + strconv.FormatInt(p.ID, 10)
 	if !strings.Contains(body(oc.get(path)), "ghost-ed@example.org") {

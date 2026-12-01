@@ -22,9 +22,9 @@
         <nav aria-label="Account and help">
           <a href="{{url "/"}}">Planner</a>
           <a href="{{url "/time-off"}}">Time off</a>
-          {{if eq .User.Role "owner"}}<a href="{{url "/squadron"}}">Squadron</a>{{end}}
+          <a href="{{url "/squadron"}}">Squadron</a>
           <a href="{{url "/docs"}}">Help</a>
-          <a href="{{url "/account"}}" class="muted" data-private>{{if .User.DisplayName}}{{.User.DisplayName}}{{else}}{{.User.Email}}{{end}} ({{.User.Role}})</a>
+          <a href="{{url "/account"}}" class="muted" data-private>{{if .User.DisplayName}}{{.User.DisplayName}}{{else}}{{.User.Email}}{{end}}</a>
           <form method="post" action="{{url "/logout"}}" class="inline">
             <input type="hidden" name="csrf" value="{{.CSRF}}">
             <button type="submit" class="link-button">Log out</button>

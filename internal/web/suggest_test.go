@@ -11,14 +11,12 @@ import (
 func TestActivitySuggestionsEndToEnd(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("2001")
-	app.member(owner, "editor2001@example.org", "editor")
-	app.member(owner, "viewer2001@example.org", "viewer")
+	app.member(owner, "editor2001@example.org")
 	sq := app.squadronID(owner)
-	o, e, v := app.login(owner), app.login("editor2001@example.org"), app.login("viewer2001@example.org")
+	o, e := app.login(owner), app.login("editor2001@example.org")
 
-	t.Run("only owners make the link, and nothing works before it exists", func(t *testing.T) {
+	t.Run("the link, and nothing works before it exists", func(t *testing.T) {
 		wantStatus(t, app.anon().get("/suggest/nope"), http.StatusNotFound)
-		wantStatus(t, e.post("/squadron/suggest", url.Values{"action": {"new"}}), http.StatusForbidden)
 		wantStatus(t, o.get("/squadron/suggest-qr.png"), http.StatusNotFound)
 		wantStatus(t, o.post("/squadron/suggest", url.Values{"action": {"pdf"}, "qr_on_pdf": {"1"}}), http.StatusBadRequest)
 		wantRedirect(t, o.post("/squadron/suggest", url.Values{"action": {"new"}}), "/squadron#suggestions")
@@ -69,7 +67,6 @@ func TestActivitySuggestionsEndToEnd(t *testing.T) {
 	})
 
 	t.Run("editors see the inbox, add one as an activity and the button goes", func(t *testing.T) {
-		wantStatus(t, v.get("/activities"), http.StatusForbidden)
 		page := body(e.get("/activities"))
 		if !strings.Contains(page, "Kayaking") || !strings.Contains(page, "Add as activity") {
 			t.Fatalf("the inbox:\n%.800s", page)
@@ -81,7 +78,6 @@ func TestActivitySuggestionsEndToEnd(t *testing.T) {
 				id = strconv.FormatInt(g.ID, 10)
 			}
 		}
-		wantStatus(t, v.post("/activities/suggestions/"+id+"/add", url.Values{}), http.StatusForbidden)
 		stranger := app.login(app.owner("2002"))
 		wantStatus(t, stranger.post("/activities/suggestions/"+id+"/add", url.Values{}), http.StatusNotFound)
 		wantRedirect(t, e.post("/activities/suggestions/"+id+"/add", url.Values{}), "/activities#suggestions")

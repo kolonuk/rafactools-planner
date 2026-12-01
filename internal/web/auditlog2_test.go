@@ -103,10 +103,6 @@ func TestOwnersCanDownloadTheSecurityLogAsASafeCSV(t *testing.T) {
 	if got := ts.ownerB.get("/squadron/security-log.csv"); !strings.Contains(body(got), "Site administrator viewed") == false {
 		t.Error("squadron B's download contains squadron A's entries")
 	}
-	ts.a.member(ts.ownerAEmail, "editor-csv@example.org", "editor")
-	if got := ts.a.login("editor-csv@example.org").get("/squadron/security-log.csv").StatusCode; got != http.StatusForbidden {
-		t.Errorf("editor download = %d, want 403", got)
-	}
 	if got := ts.a.anon().get("/squadron/security-log.csv").StatusCode; got != http.StatusSeeOther {
 		t.Errorf("anonymous download = %d, want a redirect to log in", got)
 	}
@@ -115,7 +111,6 @@ func TestOwnersCanDownloadTheSecurityLogAsASafeCSV(t *testing.T) {
 func TestOwnersAreEmailedWhenTheMasterAdminViewsTheirSquadronAtMostHourly(t *testing.T) {
 	ts, master, sqA, _ := masterApp(t)
 	idA := strconv.FormatInt(sqA, 10)
-	ts.a.member(ts.ownerAEmail, "editor-n@example.org", "editor")
 
 	wait := func(n int) {
 		t.Helper()

@@ -19,7 +19,7 @@ func newTestService(t *testing.T) *Service {
 	return NewService(database, "test-session-key", false, true)
 }
 
-func TestLastOwnerCannotBeRemovedOrDemoted(t *testing.T) {
+func TestLastMemberCannotBeRemoved(t *testing.T) {
 	svc := newTestService(t)
 
 	ownerID, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "Test Squadron")
@@ -35,12 +35,9 @@ func TestLastOwnerCannotBeRemovedOrDemoted(t *testing.T) {
 	if err := svc.RemoveMember(squadronID, ownerID); err != ErrLastOwner {
 		t.Errorf("RemoveMember(only owner) = %v, want ErrLastOwner", err)
 	}
-	if err := svc.SetMemberRole(squadronID, ownerID, "editor"); err != ErrLastOwner {
-		t.Errorf("SetMemberRole(only owner -> editor) = %v, want ErrLastOwner", err)
-	}
 
 	// Add a second owner: now removing/demoting the first should work.
-	token, err := svc.CreateInvite(squadronID, ownerID, "second.owner@example.com", "owner")
+	token, err := svc.CreateInvite(squadronID, ownerID, "second.owner@example.com")
 	if err != nil {
 		t.Fatalf("CreateInvite: %v", err)
 	}
@@ -49,25 +46,11 @@ func TestLastOwnerCannotBeRemovedOrDemoted(t *testing.T) {
 		t.Fatalf("AcceptInvite: %v", err)
 	}
 
-	if err := svc.SetMemberRole(squadronID, ownerID, "editor"); err != nil {
-		t.Errorf("SetMemberRole(first owner -> editor, second owner exists) = %v, want nil", err)
+	if err := svc.RemoveMember(squadronID, ownerID); err != nil {
+		t.Errorf("RemoveMember(first member, a second exists) = %v, want nil", err)
 	}
 	if err := svc.RemoveMember(squadronID, secondOwnerID); err != ErrLastOwner {
-		t.Errorf("RemoveMember(second owner, now the only one since first was demoted) = %v, want ErrLastOwner", err)
-	}
-}
-
-func TestSetMemberRoleRejectsInvalidRole(t *testing.T) {
-	svc := newTestService(t)
-	ownerID, _, err := svc.ClaimSquadron("snco.5555@rafac.mod.gov.uk", "ownerpassword1", "Test Squadron")
-	if err != nil {
-		t.Fatalf("ClaimSquadron: %v", err)
-	}
-	members, _ := svc.ListMembers(1)
-	squadronID := members[0].SquadronID
-
-	if err := svc.SetMemberRole(squadronID, ownerID, "superadmin"); err != ErrInvalidRole {
-		t.Errorf("SetMemberRole(invalid role) = %v, want ErrInvalidRole", err)
+		t.Errorf("RemoveMember(the only one left) = %v, want ErrLastOwner", err)
 	}
 }
 
@@ -83,7 +66,7 @@ func TestLastOwnerGuardIsRaceSafe(t *testing.T) {
 	members, _ := svc.ListMembers(1)
 	sq := members[0].SquadronID
 	inviteOwner := func(email string) int64 {
-		tok, err := svc.CreateInvite(sq, aID, email, "owner")
+		tok, err := svc.CreateInvite(sq, aID, email)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -104,11 +87,7 @@ func TestLastOwnerGuardIsRaceSafe(t *testing.T) {
 		// reset to two owners
 		svc.db.Exec(`UPDATE users SET role = 'owner' WHERE id IN (?, ?)`, aID, bID)
 		var wg sync.WaitGroup
-		if i%2 == 0 {
-			wg.Add(2)
-			go func() { defer wg.Done(); svc.SetMemberRole(sq, aID, "viewer") }()
-			go func() { defer wg.Done(); svc.SetMemberRole(sq, bID, "viewer") }()
-		} else {
+		{
 			wg.Add(2)
 			go func() { defer wg.Done(); svc.RemoveMember(sq, aID) }()
 			go func() { defer wg.Done(); svc.RemoveMember(sq, bID) }()
@@ -117,7 +96,7 @@ func TestLastOwnerGuardIsRaceSafe(t *testing.T) {
 		if got := owners(); got != 1 {
 			t.Fatalf("iteration %d: %d owners left, want exactly 1 (one change wins, the other is refused)", i, got)
 		}
-		if i%2 == 1 { // a removal succeeded: put the removed person back
+		{ // a removal succeeded: put the removed person back
 			var n int
 			svc.db.QueryRow(`SELECT COUNT(*) FROM users WHERE id IN (?, ?)`, aID, bID).Scan(&n)
 			if n < 2 {
@@ -143,7 +122,7 @@ func restoreOwners(t *testing.T, svc *Service, sq, aID, bID int64) (int64, int64
 	}
 	restoreCount++
 	email := fmt.Sprintf("restored%d@example.org", restoreCount)
-	tok, err := svc.CreateInvite(sq, survivor, email, "owner")
+	tok, err := svc.CreateInvite(sq, survivor, email)
 	if err != nil {
 		t.Fatal(err)
 	}

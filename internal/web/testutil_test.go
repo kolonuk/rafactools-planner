@@ -132,13 +132,13 @@ func (a *testApp) owner(number string) string {
 
 // member adds a user with the given role to the squadron of `ownerEmail`
 // through the real invite path.
-func (a *testApp) member(ownerEmail, email, role string) {
+func (a *testApp) member(ownerEmail, email string) {
 	a.t.Helper()
 	var sqID, ownerID int64
 	if err := a.db.QueryRow(`SELECT squadron_id, id FROM users WHERE email = ?`, ownerEmail).Scan(&sqID, &ownerID); err != nil {
 		a.t.Fatal(err)
 	}
-	tok, err := a.auth.CreateInvite(sqID, ownerID, email, role)
+	tok, err := a.auth.CreateInvite(sqID, ownerID, email)
 	if err != nil {
 		a.t.Fatal(err)
 	}

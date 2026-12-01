@@ -283,20 +283,6 @@ test("the Closure colour is not offered as a uniform", async () => {
   expect(labels.length).toBeGreaterThan(1);
 });
 
-test("every save is kept in the history, and an earlier version can be restored", async () => {
-  await openProgramme();
-  await page.click('nav.menubar a:has-text("History")');
-  await expect(page.locator("h1")).toContainText(/history/i);
-  const rows = page.locator("table.list tbody tr");
-  const before = await rows.count();
-  expect(before).toBeGreaterThan(2);
-  await rows.last().locator('a:has-text("Restore")').click();
-  await page.click('button:has-text("Yes, restore")');
-  await expect(page).toHaveURL(/restored=/);
-  // restoring is itself kept as a new version
-  await expect(rows).toHaveCount(before + 1);
-});
-
 test("the instructors page lists people with a login as fixed entries", async () => {
   await page.goto("/instructors");
   const fixed = page.locator("section", { hasText: "People with a login" });

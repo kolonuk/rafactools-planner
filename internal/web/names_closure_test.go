@@ -52,7 +52,7 @@ func TestSetupAndInviteFormsTakeAnOptionalName(t *testing.T) {
 	if err := app.db.QueryRow(`SELECT squadron_id, id FROM users WHERE email = ?`, owner).Scan(&sqID, &ownerID); err != nil {
 		t.Fatal(err)
 	}
-	invite, err := app.auth.CreateInvite(sqID, ownerID, "named@example.org", "editor")
+	invite, err := app.auth.CreateInvite(sqID, ownerID, "named@example.org")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,8 +72,8 @@ func TestInstructorsPageListsMembersAsFixedEntries(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("7003")
 	oc := app.login(owner)
-	app.member(owner, "named-ed@example.org", "editor")
-	app.member(owner, "gone@example.org", "viewer")
+	app.member(owner, "named-ed@example.org")
+	app.member(owner, "gone@example.org")
 	var id int64
 	app.db.QueryRow(`SELECT id FROM users WHERE email = 'named-ed@example.org'`).Scan(&id)
 	if err := app.auth.SetDisplayName(id, "Flt Lt Editor"); err != nil {

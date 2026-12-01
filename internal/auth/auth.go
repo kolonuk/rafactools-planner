@@ -83,8 +83,9 @@ type User struct {
 }
 
 func (u User) Verified() bool { return u.EmailVerifiedAt.Valid }
-func (u User) IsOwner() bool  { return u.Role == "owner" }
-func (u User) CanEdit() bool  { return u.Role == "owner" || u.Role == "editor" }
+
+// CanEdit is false only for a master admin who is looking at a squadron.
+func (u User) CanEdit() bool { return u.Role != "viewer" }
 
 type Invite struct {
 	Token      string
@@ -260,24 +261,18 @@ func (s *Service) VerifyEmail(token string) error {
 const inviteTTL = 7 * 24 * time.Hour
 
 // CreateInvite lets any existing member invite an arbitrary email address
-// into their squadron. role must be "owner", "editor" or "viewer".
-func (s *Service) CreateInvite(squadronID, invitedBy int64, email, role string) (token string, err error) {
+// into their squadron. Everyone in a squadron has the same access.
+func (s *Service) CreateInvite(squadronID, invitedBy int64, email string) (token string, err error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if addr, perr := mail.ParseAddress(email); perr != nil || addr.Address != email {
 		return "", errors.New("invalid email address")
 	}
-	switch role {
-	case "owner", "editor", "viewer":
-	default:
-		return "", fmt.Errorf("invalid role %q", role)
-	}
-
 	token, err = randomToken()
 	if err != nil {
 		return "", err
 	}
 	_, err = s.db.Exec(`INSERT INTO invites (token, squadron_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		token, squadronID, email, role, invitedBy, time.Now().Add(inviteTTL))
+		token, squadronID, email, "owner", invitedBy, time.Now().Add(inviteTTL))
 	if err != nil {
 		return "", fmt.Errorf("insert invite: %w", err)
 	}
@@ -442,9 +437,8 @@ func (s *Service) ListMembers(squadronID int64) ([]User, error) {
 }
 
 var (
-	ErrLastOwner   = errors.New("can't remove or demote the squadron's only owner")
-	ErrNotMember   = errors.New("that user isn't a member of this squadron")
-	ErrInvalidRole = errors.New("invalid role")
+	ErrLastOwner = errors.New("can't remove or switch off the squadron's only member")
+	ErrNotMember = errors.New("that user isn't a member of this squadron")
 )
 
 // isLastActiveOwner reports whether target is an active owner and the squadron
@@ -465,52 +459,11 @@ func isLastActiveOwner(q interface {
 	return others == 0, err
 }
 
-// SetMemberRole changes a squadron member's role. Refuses to demote the
-// squadron's last owner — there'd be nobody left who could invite, remove,
-// or change anyone's role, including re-promoting themselves.
-func (s *Service) SetMemberRole(squadronID, targetUserID int64, newRole string) error {
-	switch newRole {
-	case "owner", "editor", "viewer":
-	default:
-		return ErrInvalidRole
-	}
-
-	// One transaction for the check and the change. The app uses a single
-	// database connection, so nothing else can run in between: two owners
-	// demoting each other at the same moment cannot both pass the check.
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	var currentRole string
-	err = tx.QueryRow(`SELECT role FROM users WHERE id = ? AND squadron_id = ?`, targetUserID, squadronID).Scan(&currentRole)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotMember
-	} else if err != nil {
-		return fmt.Errorf("lookup member: %w", err)
-	}
-	if currentRole == "owner" && newRole != "owner" {
-		last, err := isLastActiveOwner(tx, squadronID, targetUserID)
-		if err != nil {
-			return err
-		}
-		if last {
-			return ErrLastOwner
-		}
-	}
-	if _, err := tx.Exec(`UPDATE users SET role = ? WHERE id = ? AND squadron_id = ?`, newRole, targetUserID, squadronID); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
 // RemoveMember deletes a member from a squadron (cascades to their sessions
-// — see the users FK). Refuses to remove the last owner, same reasoning as
-// SetMemberRole.
+// — see the users FK). Refuses to remove the last member: nobody would be left
+// to manage the squadron.
 func (s *Service) RemoveMember(squadronID, targetUserID int64) error {
-	// Check and delete in one transaction, for the same reason as SetMemberRole.
+	// Check and delete in one transaction.
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err

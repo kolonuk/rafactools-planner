@@ -14,8 +14,8 @@ import (
 func TestTimeOffIsSharedWarnsInTheGridAndStaysOutOfFiles(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1501")
-	app.member(owner, "editor1501@example.org", "editor")
-	app.member(owner, "viewer1501@example.org", "viewer")
+	app.member(owner, "editor1501@example.org")
+	app.member(owner, "viewer1501@example.org")
 	sq := app.squadronID(owner)
 	setClock(t, time.Date(2030, 4, 1, 9, 0, 0, 0, time.UTC))
 	o, v := app.login(owner), app.login("viewer1501@example.org")

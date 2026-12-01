@@ -7,40 +7,6 @@ import (
 	"testing"
 )
 
-func TestInstructorsRequireEditorOrOwner(t *testing.T) {
-	app := newApp(t)
-	ownerEmail := app.owner("1501")
-	app.member(ownerEmail, "ed@example.org", "editor")
-	app.member(ownerEmail, "vi@example.org", "viewer")
-
-	wantRedirect(t, app.anon().get("/instructors"), "/login")
-	wantRedirect(t, app.anon().postRaw("/instructors", url.Values{}), "/login")
-
-	viewer := app.login("vi@example.org")
-	wantStatus(t, viewer.get("/instructors"), 403)
-	wantStatus(t, viewer.post("/instructors", url.Values{"name": {"Smith"}}), 403)
-	wantStatus(t, viewer.post("/instructors/1/delete", nil), 403)
-	if n := count(t, app.db, `SELECT COUNT(*) FROM instructors`); n != 0 {
-		t.Fatalf("a viewer created %d instructors", n)
-	}
-	// The link is in the month's menu bar and only shown to people who can use it.
-	p, err := app.store.CreateProgramme(app.squadronID(ownerEmail), 2030, 4, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	month := "/programmes/" + strconv.FormatInt(p.ID, 10)
-	if strings.Contains(body(viewer.get(month)), `href="/instructors"`) {
-		t.Error("viewer sees an Instructors link they cannot use")
-	}
-	if !strings.Contains(body(app.login("ed@example.org").get(month)), `href="/instructors"`) {
-		t.Error("editor has no Instructors link")
-	}
-	if strings.Contains(body(app.login("ed@example.org").get("/")), `class="topbar"`) && strings.Contains(body(app.login("ed@example.org").get("/")), `<a href="/instructors">Instructors</a>`) {
-		t.Error("the top bar should no longer carry an Instructors shortcut")
-	}
-	wantStatus(t, app.login("ed@example.org").get("/instructors"), 200)
-}
-
 func TestInstructorListFlowAndGridSuggestions(t *testing.T) {
 	app := newApp(t)
 	email := app.owner("1502")
@@ -146,7 +112,7 @@ func TestInstructorsAreTenantScoped(t *testing.T) {
 func TestAccountDisplayName(t *testing.T) {
 	app := newApp(t)
 	ownerEmail := app.owner("1504")
-	app.member(ownerEmail, "vi@example.org", "viewer")
+	app.member(ownerEmail, "vi@example.org")
 	owner, viewer := app.login(ownerEmail), app.login("vi@example.org")
 
 	wantStatus(t, app.anon().get("/account"), 303)
@@ -157,7 +123,7 @@ func TestAccountDisplayName(t *testing.T) {
 	if stored != "Cdt Smith" {
 		t.Errorf("stored %q, want whitespace tidied", stored)
 	}
-	if !strings.Contains(body(viewer.get("/account?saved=1")), "Saved.") || !strings.Contains(body(viewer.get("/")), "Cdt Smith (viewer)") {
+	if !strings.Contains(body(viewer.get("/account?saved=1")), "Saved.") || !strings.Contains(body(viewer.get("/")), "Cdt Smith") {
 		t.Error("name not shown back to the person")
 	}
 	// the owner sees it in the members table with the email alongside
@@ -180,7 +146,7 @@ func TestAccountDisplayName(t *testing.T) {
 	}
 	// blank clears it, falling back to the email
 	wantRedirect(t, viewer.post("/account", url.Values{"display_name": {""}}), "/account?saved=1")
-	if !strings.Contains(body(viewer.get("/")), "vi@example.org (viewer)") {
+	if !strings.Contains(body(viewer.get("/")), "vi@example.org") {
 		t.Error("blank name did not fall back to the email")
 	}
 	wantStatus(t, viewer.postRaw("/account", url.Values{"csrf": {"forged"}, "display_name": {"X"}}), 400)
@@ -246,7 +212,7 @@ func TestRenameInstructorFlowAndPermissions(t *testing.T) {
 	app := newApp(t)
 	email := app.owner("1503")
 	c := app.login(email)
-	app.member(email, "vi-ren@example.org", "viewer")
+	app.member(email, "vi-ren@example.org")
 	wantRedirect(t, c.post("/instructors", url.Values{"rank": {"Fg Off"}, "name": {"Smith"}}), "/instructors")
 	wantRedirect(t, c.post("/instructors", url.Values{"name": {"Jones"}}), "/instructors")
 	var id int64
@@ -272,9 +238,7 @@ func TestRenameInstructorFlowAndPermissions(t *testing.T) {
 		t.Errorf("duplicate rename = %d:\n%s", resp.StatusCode, page)
 	}
 
-	// Viewers and other squadrons cannot reach it.
-	wantStatus(t, app.login("vi-ren@example.org").get(edit), 403)
-	wantStatus(t, app.login("vi-ren@example.org").post(edit, url.Values{"name": {"X"}}), 403)
+	// Other squadrons cannot reach it.
 	other := app.login(app.owner("1504"))
 	wantStatus(t, other.get(edit), 404)
 	wantStatus(t, other.post(edit, url.Values{"name": {"Hijacked"}}), 404)

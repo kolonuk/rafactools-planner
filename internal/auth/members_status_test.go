@@ -16,7 +16,7 @@ func squadronWithEditor(t *testing.T) (svc *Service, sq, ownerID, editorID int64
 		t.Fatal(err)
 	}
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sq)
-	tok, err := svc.CreateInvite(sq, ownerID, "ed@example.org", "editor")
+	tok, err := svc.CreateInvite(sq, ownerID, "ed@example.org")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,9 +84,18 @@ func TestDeactivationGuards(t *testing.T) {
 	if err := svc.SetMemberActive(sq, owner, owner, false); !errors.Is(err, ErrSelfAction) {
 		t.Errorf("self = %v", err)
 	}
-	// The editor is the acting user here, but the target is the only owner.
-	if err := svc.SetMemberActive(sq, owner, editor, false); !errors.Is(err, ErrLastOwner) {
-		t.Errorf("last owner = %v, want ErrLastOwner", err)
+	// With a second member, the first can be switched off.
+	if err := svc.SetMemberActive(sq, owner, editor, false); err != nil {
+		t.Errorf("deactivating one of two = %v", err)
+	}
+	if err := svc.SetMemberActive(sq, owner, editor, true); err != nil {
+		t.Errorf("reactivating = %v", err)
+	}
+	if err := svc.RemoveMember(sq, editor); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetMemberActive(sq, owner, editor, false); !errors.Is(err, ErrNotMember) && !errors.Is(err, ErrLastOwner) {
+		t.Errorf("the only member = %v, want it refused", err)
 	}
 	if err := svc.SetMemberActive(sq, 99999, owner, false); !errors.Is(err, ErrNotMember) {
 		t.Errorf("unknown = %v", err)
@@ -99,16 +108,13 @@ func TestDeactivationGuards(t *testing.T) {
 
 	// With a second owner, either can be deactivated, and an inactive owner
 	// does not count as one: the remaining owner is then the last.
-	tok, _ := svc.CreateInvite(sq, owner, "second@example.org", "owner")
+	tok, _ := svc.CreateInvite(sq, owner, "second@example.org")
 	second, _, _ := svc.AcceptInvite(tok, "secondpassword12")
 	if err := svc.SetMemberActive(sq, second, owner, false); err != nil {
 		t.Fatalf("second owner: %v", err)
 	}
 	if err := svc.SetMemberActive(sq, owner, second, false); !errors.Is(err, ErrLastOwner) {
 		t.Errorf("deactivating the only ACTIVE owner = %v, want ErrLastOwner", err)
-	}
-	if err := svc.SetMemberRole(sq, owner, "viewer"); !errors.Is(err, ErrLastOwner) {
-		t.Errorf("demoting the only active owner = %v", err)
 	}
 	// An inactive owner can still be removed.
 	if err := svc.RemoveMember(sq, second); err != nil {
@@ -241,7 +247,7 @@ func TestChangeEmailRules(t *testing.T) {
 			t.Errorf("%s = %v, want %v", name, err, tc.want)
 		}
 	}
-	tok2, _ := svc.CreateInvite(1, owner, "taken@example.org", "viewer")
+	tok2, _ := svc.CreateInvite(1, owner, "taken@example.org")
 	svc.AcceptInvite(tok2, "takenpassword123")
 	if _, _, err := svc.RequestEmailChange(editor, "Taken@Example.org", "editorpassword1"); !errors.Is(err, ErrEmailTaken) {
 		t.Errorf("in use = %v", err)

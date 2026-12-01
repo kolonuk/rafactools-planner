@@ -84,7 +84,7 @@ func TestTurnstileGuardsInviteAccept(t *testing.T) {
 	if err := app.db.QueryRow(`SELECT squadron_id, id FROM users WHERE email = ?`, owner).Scan(&sqID, &ownerID); err != nil {
 		t.Fatal(err)
 	}
-	invite, err := app.auth.CreateInvite(sqID, ownerID, "joiner@example.org", "editor")
+	invite, err := app.auth.CreateInvite(sqID, ownerID, "joiner@example.org")
 	if err != nil {
 		t.Fatal(err)
 	}

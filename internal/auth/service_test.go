@@ -132,7 +132,7 @@ func TestClaimSquadron(t *testing.T) {
 		// (email taken) and must roll the squadron back.
 		var sqID, ownerID int64
 		d.QueryRow(`SELECT squadron_id, id FROM users WHERE email = 'oc.1@' || ?`, testDomain).Scan(&sqID, &ownerID)
-		tok, _ := s.CreateInvite(sqID, ownerID, "oc.61@"+testDomain, "viewer")
+		tok, _ := s.CreateInvite(sqID, ownerID, "oc.61@"+testDomain)
 		if _, _, err := s.AcceptInvite(tok, goodPW); err != nil {
 			t.Fatal(err)
 		}
@@ -356,12 +356,12 @@ func TestInvites(t *testing.T) {
 	d.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sqID)
 	_ = ownerEmail
 
-	tok, err := s.CreateInvite(sqID, ownerID, "  Friend@Example.ORG ", "editor")
+	tok, err := s.CreateInvite(sqID, ownerID, "  Friend@Example.ORG ")
 	if err != nil {
 		t.Fatal(err)
 	}
 	inv, err := s.GetInvite(tok)
-	if err != nil || inv.Email != "friend@example.org" || inv.Role != "editor" || inv.SquadronID != sqID {
+	if err != nil || inv.Email != "friend@example.org" || inv.Role != "owner" || inv.SquadronID != sqID {
 		t.Fatalf("GetInvite = %+v, %v", inv, err)
 	}
 
@@ -378,7 +378,7 @@ func TestInvites(t *testing.T) {
 		t.Fatalf("AcceptInvite = %d,%d,%v", uid, gotSq, err)
 	}
 	u, err := s.Authenticate("friend@example.org", goodPW)
-	if err != nil || u.Role != "editor" || u.SquadronID != sqID || !u.Verified() {
+	if err != nil || u.Role != "owner" || u.SquadronID != sqID || !u.Verified() {
 		t.Fatalf("invited user = %+v, %v", u, err)
 	}
 	if _, _, err := s.AcceptInvite(tok, goodPW); err != ErrInviteInvalid {
@@ -391,7 +391,7 @@ func TestInvites(t *testing.T) {
 	}
 
 	t.Run("weak password does not consume the invite", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "weak@example.org", "viewer")
+		tk, _ := s.CreateInvite(sqID, ownerID, "weak@example.org")
 		if _, _, err := s.AcceptInvite(tk, "short"); err == nil {
 			t.Fatal("short password accepted")
 		}
@@ -401,18 +401,18 @@ func TestInvites(t *testing.T) {
 	})
 
 	t.Run("existing email cannot be re-registered via invite", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "friend@example.org", "owner")
+		tk, _ := s.CreateInvite(sqID, ownerID, "friend@example.org")
 		if _, _, err := s.AcceptInvite(tk, goodPW); err != ErrEmailTaken {
 			t.Errorf("err = %v, want ErrEmailTaken (no account takeover / role escalation)", err)
 		}
 		u, _ := s.Authenticate("friend@example.org", goodPW)
-		if u.Role != "editor" {
+		if u.Role != "owner" {
 			t.Errorf("role became %q", u.Role)
 		}
 	})
 
 	t.Run("expiry", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "late@example.org", "viewer")
+		tk, _ := s.CreateInvite(sqID, ownerID, "late@example.org")
 		d.Exec(`UPDATE invites SET expires_at = ? WHERE token = ?`, time.Now().Add(-time.Second), tk)
 		if _, err := s.GetInvite(tk); err != ErrInviteInvalid {
 			t.Errorf("expired invite: %v", err)
@@ -420,7 +420,7 @@ func TestInvites(t *testing.T) {
 	})
 
 	t.Run("revoke is scoped to the squadron", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "rev@example.org", "viewer")
+		tk, _ := s.CreateInvite(sqID, ownerID, "rev@example.org")
 		s.RevokeInvite(sqID+99, tk)
 		if _, err := s.GetInvite(tk); err != nil {
 			t.Error("revoked by the wrong squadron")
@@ -432,12 +432,9 @@ func TestInvites(t *testing.T) {
 	})
 
 	t.Run("validation", func(t *testing.T) {
-		for _, bad := range []struct{ email, role string }{
-			{"", "viewer"}, {"nope", "viewer"}, {"a@b.c\r\nBcc: x@y.z", "viewer"},
-			{"Name <a@b.c>", "viewer"}, {"a@b.c", "root"}, {"a@b.c", ""}, {"a@b.c", "OWNER"},
-		} {
-			if _, err := s.CreateInvite(sqID, ownerID, bad.email, bad.role); err == nil {
-				t.Errorf("CreateInvite(%q,%q) accepted", bad.email, bad.role)
+		for _, bad := range []string{"", "nope", "a@b.c\r\nBcc: x@y.z", "Name <a@b.c>"} {
+			if _, err := s.CreateInvite(sqID, ownerID, bad); err == nil {
+				t.Errorf("CreateInvite(%q) accepted", bad)
 			}
 		}
 	})
@@ -454,14 +451,9 @@ func TestRandomTokensAreUnique(t *testing.T) {
 	}
 }
 
-func TestUserRoleHelpers(t *testing.T) {
-	for role, want := range map[string][3]bool{ // owner, canEdit, verified-irrelevant
-		"owner": {true, true, false}, "editor": {false, true, false}, "viewer": {false, false, false}, "": {false, false, false},
-	} {
-		u := User{Role: role}
-		if u.IsOwner() != want[0] || u.CanEdit() != want[1] {
-			t.Errorf("role %q: IsOwner=%v CanEdit=%v", role, u.IsOwner(), u.CanEdit())
-		}
+func TestCanEdit(t *testing.T) {
+	if !(User{Role: "owner"}).CanEdit() || (User{Role: "viewer"}).CanEdit() {
+		t.Error("only a viewing master admin may not edit")
 	}
 }
 
@@ -483,7 +475,7 @@ func TestPasswordLengthBounds(t *testing.T) {
 
 	var sqID, ownerID int64
 	s.db.QueryRow(`SELECT squadron_id, id FROM users LIMIT 1`).Scan(&sqID, &ownerID)
-	tok, _ := s.CreateInvite(sqID, ownerID, "long@example.org", "viewer")
+	tok, _ := s.CreateInvite(sqID, ownerID, "long@example.org")
 	if _, _, err := s.AcceptInvite(tok, strings.Repeat("a", 73)); err == nil || strings.Contains(err.Error(), "bcrypt") {
 		t.Errorf("invite accept with 73 bytes: %v", err)
 	}

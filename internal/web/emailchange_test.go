@@ -14,7 +14,7 @@ func TestRAFACAddressesCannotBeChangedOthersCan(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("2001")
 	oc := app.login(owner)
-	app.member(owner, "ed-em@example.org", "editor")
+	app.member(owner, "ed-em@example.org")
 	ec := app.login("ed-em@example.org")
 
 	if page := body(oc.get("/account")); !strings.Contains(page, "can't be changed here") || strings.Contains(page, `name="new_email"`) {
@@ -34,8 +34,8 @@ func TestRAFACAddressesCannotBeChangedOthersCan(t *testing.T) {
 func TestEmailChangeNeedsPasswordAndAllowedAddress(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("2002")
-	app.member(owner, "ed-em2@example.org", "editor")
-	app.member(owner, "taken-em@example.org", "viewer")
+	app.member(owner, "ed-em2@example.org")
+	app.member(owner, "taken-em@example.org")
 	ec := app.login("ed-em2@example.org")
 
 	for name, f := range map[string]url.Values{
@@ -60,7 +60,7 @@ func TestEmailChangeFullFlow(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("2003")
 	oc := app.login(owner)
-	app.member(owner, "ed-em3@example.org", "editor")
+	app.member(owner, "ed-em3@example.org")
 	ec := app.login("ed-em3@example.org")
 
 	wantRedirect(t, ec.post("/account/email", url.Values{"new_email": {"Brand.New@Example.org"}, "current_password": {testPassword}}), "/account?emailsent=1")

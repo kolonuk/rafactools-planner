@@ -11,11 +11,11 @@ import (
 func TestResendingAnInviteAndLastUsedOnSessions(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1901")
-	app.member(owner, "editor1901@example.org", "editor")
+	app.member(owner, "editor1901@example.org")
 	sq := app.squadronID(owner)
 	var ownerID int64
 	app.db.QueryRow(`SELECT id FROM users WHERE email = ?`, owner).Scan(&ownerID)
-	token, err := app.auth.CreateInvite(sq, ownerID, "newbie@example.org", "viewer")
+	token, err := app.auth.CreateInvite(sq, ownerID, "newbie@example.org")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,6 @@ func TestResendingAnInviteAndLastUsedOnSessions(t *testing.T) {
 	other := app.login(app.owner("1902"))
 	app.db.Exec(`UPDATE invites SET sent_at = datetime('now', '-1 hour') WHERE token = ?`, token)
 	wantStatus(t, other.post("/squadron/invites/"+token+"/resend", url.Values{}), http.StatusNotFound)
-	wantStatus(t, app.login("editor1901@example.org").post("/squadron/invites/"+token+"/resend", url.Values{}), http.StatusForbidden)
 	wantStatus(t, o.post("/squadron/invites/nope/resend", url.Values{}), http.StatusNotFound)
 
 	// Sessions record when they were last used.
@@ -67,7 +66,7 @@ func TestResendingAnInviteAndLastUsedOnSessions(t *testing.T) {
 func TestOwnersEditUniformColours(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1903")
-	app.member(owner, "editor1903@example.org", "editor")
+	app.member(owner, "editor1903@example.org")
 	sq := app.squadronID(owner)
 	o := app.login(owner)
 	before, _ := app.store.GetSquadron(sq)
@@ -86,7 +85,6 @@ func TestOwnersEditUniformColours(t *testing.T) {
 		t.Error("the settings page does not show the new name")
 	}
 	wantStatus(t, o.post("/squadron/uniforms", url.Values{"label_" + first.Key: {"X"}, "hex_" + first.Key: {"nothex"}}), http.StatusBadRequest)
-	wantStatus(t, app.login("editor1903@example.org").post("/squadron/uniforms", form), http.StatusForbidden)
 	// A form that lists only some colours leaves the rest alone.
 	wantRedirect(t, o.post("/squadron/uniforms", url.Values{"label_" + first.Key: {"Smart dress"}, "hex_" + first.Key: {"#123456"}}), "/squadron#uniforms")
 	if again, _ := app.store.GetSquadron(sq); len(again.UniformColours) != len(after.UniformColours) {

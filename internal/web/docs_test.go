@@ -100,7 +100,7 @@ func TestDocsOldVersionBannerPointsToLatest(t *testing.T) {
 func TestDocsAnyRoleCanRead(t *testing.T) {
 	app := newApp(t)
 	ownerEmail := app.owner("1104")
-	app.member(ownerEmail, "viewer@example.org", "viewer")
+	app.member(ownerEmail, "viewer@example.org")
 	wantStatus(t, app.login("viewer@example.org").get("/docs/next/roles"), 200)
 }
 

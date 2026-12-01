@@ -24,7 +24,7 @@ func TestSecurityLogShowsMasterViewsAndMemberChangesToOwnersOnly(t *testing.T) {
 	}
 
 	// The owner's own changes appear too: invite, role change, removal.
-	ts.a.member(ts.ownerAEmail, "newbie@example.org", "viewer")
+	ts.a.member(ts.ownerAEmail, "newbie@example.org")
 	var memberID int64
 	members, _ := ts.a.auth.ListMembers(sqA)
 	for _, m := range members {
@@ -33,11 +33,10 @@ func TestSecurityLogShowsMasterViewsAndMemberChangesToOwnersOnly(t *testing.T) {
 		}
 	}
 	mid := strconv.FormatInt(memberID, 10)
-	ts.ownerA.post("/squadron/members/"+mid+"/role", url.Values{"role": {"editor"}})
 	ts.ownerA.post("/squadron/invites", url.Values{"email": {"another@example.org"}, "role": {"viewer"}})
 	ts.ownerA.post("/squadron/members/"+mid+"/remove", url.Values{})
 	page = body(ts.ownerA.get("/squadron"))
-	for _, want := range []string{"Changed a member", "newbie@example.org to editor", "Sent an invitation", "another@example.org as viewer", "Removed a member"} {
+	for _, want := range []string{"Sent an invitation", "another@example.org", "Removed a member"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("log lacks %q", want)
 		}

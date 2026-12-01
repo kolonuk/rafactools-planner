@@ -87,7 +87,6 @@ func TestMasterAdminViewsAnotherSquadronReadOnly(t *testing.T) {
 			{"/instructors", url.Values{"name": {"Intruder"}}},
 			{"/squadron", url.Values{"name": {"Renamed"}}},
 			{"/squadron/invites", url.Values{"email": {"x@example.org"}, "role": {"owner"}}},
-			{"/squadron/members/1/role", url.Values{"role": {"viewer"}}},
 			{"/squadron/members/1/remove", nil},
 		} {
 			resp := master.post(p.path, p.form)

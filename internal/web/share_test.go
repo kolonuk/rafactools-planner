@@ -161,14 +161,10 @@ func TestPublicLinkServesOnlyPublishedMonthsAndExpires(t *testing.T) {
 func TestOnlyEditorsPublishAndOnlyOwnersMakeTheLink(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1302")
-	app.member(owner, "viewer@example.org", "viewer")
+	app.member(owner, "viewer@example.org")
 	sq := app.squadronID(owner)
 	p, _ := app.store.CreateProgramme(sq, 2030, 4, 1)
 	pid := strconv.FormatInt(p.ID, 10)
-
-	v := app.login("viewer@example.org")
-	wantStatus(t, v.post("/programmes/"+pid+"/publish", url.Values{"published": {"1"}}), http.StatusForbidden)
-	wantStatus(t, v.post("/squadron/share", url.Values{}), http.StatusForbidden)
 
 	// Someone from another squadron cannot publish this squadron's month.
 	other := app.login(app.owner("1303"))

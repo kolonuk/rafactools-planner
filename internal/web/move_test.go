@@ -121,9 +121,6 @@ func TestMoveActivitiesIsEditorOnlyAndTenantScoped(t *testing.T) {
 		t.Fatal("another squadron moved data")
 	}
 
-	// A viewer of squadron A is refused.
-	app.member(ts.ownerAEmail, "viewer@example.org", "viewer")
-	wantStatus(t, app.login("viewer@example.org").post(path, form()), 403)
 	if rowText(t, app, sqA, pidA, parade.ID) != "Secret plan" {
 		t.Fatal("a viewer moved data")
 	}
@@ -185,25 +182,12 @@ func TestProgrammeScriptIsServedAsJavaScript(t *testing.T) {
 	}
 }
 
-func TestViewersGetNeitherGridNorScript(t *testing.T) {
-	app := newApp(t)
-	ownerEmail := app.owner("1203")
-	app.member(ownerEmail, "v@example.org", "viewer")
-	p, _ := app.store.CreateProgramme(app.squadronID(ownerEmail), 2030, 4, 1)
-	page := body(app.login("v@example.org").get("/programmes/" + strconv.FormatInt(p.ID, 10)))
-	for _, bad := range []string{"drag-handle", "programme-grid.js", `name="target_day"`} {
-		if strings.Contains(page, bad) {
-			t.Errorf("viewer page contains %q", bad)
-		}
-	}
-}
-
 // Removing a member who created a programme or sent an invite used to fail
 // with a raw foreign-key error, because those rows pointed at the member.
 func TestRemoveMemberWhoCreatedAProgrammeAndSentInvites(t *testing.T) {
 	app := newApp(t)
 	ownerEmail := app.owner("1204")
-	app.member(ownerEmail, "ed@example.org", "owner") // an owner, so they may invite
+	app.member(ownerEmail, "ed@example.org") // an owner, so they may invite
 	ed := app.login("ed@example.org")
 	ed.post("/programmes", url.Values{"year": {"2030"}, "month": {"4"}}).Body.Close()
 	ed.post("/squadron/invites", url.Values{"email": {"pending@example.org"}, "role": {"viewer"}}).Body.Close()
