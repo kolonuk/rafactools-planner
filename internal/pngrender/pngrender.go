@@ -26,7 +26,6 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"rafactools-planner/internal/programme"
-	"rafactools-planner/internal/version"
 )
 
 // Options are the extras that can be drawn at the foot of the picture.
@@ -346,10 +345,7 @@ func drawFooter(dc *gg.Context, opts Options, y float64) float64 {
 			y += size + 16
 		}
 	}
-	setColour(dc, "#777777")
-	dc.SetFontFace(face(regular, 16))
-	dc.DrawString("v"+version.Version, margin, y+16)
-	return y + 24
+	return y + 8
 }
 
 // wrap breaks text into lines no wider than w. A single word wider than w is

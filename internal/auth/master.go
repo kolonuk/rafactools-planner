@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -38,9 +37,9 @@ var (
 // The returned string says what happened, for the log. It never contains
 // the password.
 func (s *Service) EnsureMasterAdmin(email, password string) (string, error) {
-	email = strings.ToLower(strings.TrimSpace(email))
-	if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email {
-		return "", fmt.Errorf("master admin email %q is not a valid address", email)
+	email, err := CleanUsername(email)
+	if err != nil {
+		return "", fmt.Errorf("master admin username %q is not valid: %w", email, err)
 	}
 	tx, err := s.db.Begin()
 	if err != nil {

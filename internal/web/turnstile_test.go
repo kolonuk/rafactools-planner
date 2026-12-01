@@ -42,7 +42,7 @@ func TestTurnstileGuardsLoginAndDelete(t *testing.T) {
 	}
 
 	login := func(tok string) url.Values {
-		v := url.Values{"email": {email}, "password": {testPassword}}
+		v := url.Values{"username": {email}, "password": {testPassword}}
 		if tok != "" {
 			v.Set("cf-turnstile-response", tok)
 		}
@@ -77,24 +77,24 @@ func TestTurnstileOffByDefault(t *testing.T) {
 	}
 }
 
-func TestTurnstileGuardsInviteAccept(t *testing.T) {
+func TestTurnstileGuardsJoin(t *testing.T) {
 	app := turnstileApp(t)
 	owner := app.owner("502")
 	var sqID, ownerID int64
 	if err := app.db.QueryRow(`SELECT squadron_id, id FROM users WHERE email = ?`, owner).Scan(&sqID, &ownerID); err != nil {
 		t.Fatal(err)
 	}
-	invite, err := app.auth.CreateInvite(sqID, ownerID, "joiner@example.org")
+	invite, err := app.auth.CreateJoinLink(sqID, ownerID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := "/invite/" + invite
+	path := "/join/" + invite
 	if page := body(app.anon().get(path)); !strings.Contains(page, `data-sitekey="site-key"`) {
-		t.Error("invite form has no Turnstile widget")
+		t.Error("join form has no Turnstile widget")
 	}
 	post := func(tok string) *http.Response {
 		c := app.anon()
-		v := url.Values{"csrf": {scrapeCSRF(t, c.get(path))}, "password": {testPassword}}
+		v := url.Values{"csrf": {scrapeCSRF(t, c.get(path))}, "username": {"joiner"}, "password": {testPassword}}
 		if tok != "" {
 			v.Set("cf-turnstile-response", tok)
 		}
@@ -106,7 +106,7 @@ func TestTurnstileGuardsInviteAccept(t *testing.T) {
 		}
 	}
 	var n int
-	app.db.QueryRow(`SELECT COUNT(*) FROM users WHERE email = ?`, "joiner@example.org").Scan(&n)
+	app.db.QueryRow(`SELECT COUNT(*) FROM users WHERE email = ?`, "joiner").Scan(&n)
 	if n != 0 {
 		t.Error("an account was created without passing the human check")
 	}
@@ -121,7 +121,7 @@ func TestTurnstileGuardsSetup(t *testing.T) {
 		t.Error("/setup has no Turnstile widget")
 	}
 	c := app.anon()
-	form := url.Values{"csrf": {scrapeCSRF(t, c.get("/setup"))}, "email": {"snco.777@rafac.mod.gov.uk"}, "password": {testPassword}, "squadron_number": {"777"}}
+	form := url.Values{"csrf": {scrapeCSRF(t, c.get("/setup"))}, "username": {"snco.777@rafac.mod.gov.uk"}, "password": {testPassword}, "squadron_number": {"777"}}
 	if !strings.Contains(body(c.postRaw("/setup", form)), "human check") {
 		t.Error("setup without a Turnstile token was not refused")
 	}

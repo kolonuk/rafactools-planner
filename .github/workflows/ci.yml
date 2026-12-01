@@ -1,5 +1,4 @@
-# Runs on every push to main and on pull requests. Everything runs side by side; the image is built and
-# checked alongside the tests and pushed only once every check has passed.
+# Runs on every push to main and on pull requests. Everything runs side by side.
 name: CI
 
 on:
@@ -16,13 +15,9 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/rafactools-planner
-
 jobs:
   # What a change touches decides which jobs run. A change that only edits notes
-  # (TODO.md, CHANGELOG.md, README.md, CONTRIBUTING.md, LICENSE, CLAUDE.md or
+  # (TODO.md, README.md, CONTRIBUTING.md, LICENSE, CLAUDE.md or
   # .claude/) skips the heavy jobs: they report "skipped", which branch
   # protection counts as passed, and the "Build, vet, test" check below accepts
   # skipped jobs only when this job said the change was light. Anything else,
@@ -59,7 +54,7 @@ jobs:
           [ -n "$files" ] || heavy "no files changed"
           while IFS= read -r f; do
             case "$f" in
-              TODO.md|CHANGELOG.md|README.md|CONTRIBUTING.md|LICENSE|CLAUDE.md|.claude/*) ;;
+              TODO.md|README.md|CONTRIBUTING.md|LICENSE|CLAUDE.md|.claude/*) ;;
               *) heavy "$f is not a notes file" ;;
             esac
           done <<< "$files"
@@ -304,27 +299,6 @@ jobs:
         working-directory: e2e
         run: npm test
 
-  docs-check:
-    name: Docs updated with user-visible changes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: "1.26"
-          cache: true
-      # The PR body is passed through the environment and read by the Go
-      # tool as data; it is never interpolated into a shell command.
-      - name: Require a docs change (or a stated reason)
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: go run ./cmd/devtools docs-check
-
   workflow-lint:
     name: Lint GitHub workflows (actionlint)
     runs-on: ubuntu-24.04
@@ -399,46 +373,10 @@ jobs:
           # public, so GitHub code scanning is available). The job needs
           # `security-events: write`, granted above.
 
-  # The image is built and checked at the same time as the tests, then only
-  # pushed when every check has passed (the "build" job below), so a push waits
-  # for the tests and not for the tests plus a build.
-  image-meta:
-    name: Work out the image name and version
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
-    outputs:
-      image_ref: ${{ steps.meta.outputs.image_ref }}
-      app_version: ${{ steps.meta.outputs.app_version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Compute image tags
-        id: meta
-        run: |
-          SHORT_SHA="$(echo "${{ github.sha }}" | cut -c1-12)"
-          ENV_TAG="main"
-          # shellcheck disable=SC2153 # IMAGE_NAME is the workflow-level env var set in the `env:` block above, not a typo for IMAGE_BASE
-          IMAGE_BASE="${REGISTRY}/${IMAGE_NAME}"
-          {
-            echo "short_sha=${SHORT_SHA}"
-            echo "image_base=${IMAGE_BASE}"
-            echo "image_ref=${IMAGE_BASE}:${ENV_TAG}-${SHORT_SHA}"
-            echo "env_tag=${ENV_TAG}"
-          } >> "$GITHUB_OUTPUT"
-          # App version shown in the web/PDF footers. A release is the newest
-          # frozen docs snapshot (cut by the manual Release workflow) (internal/docs/content/1.N, made with
-          # "go run ./cmd/devtools docs-snapshot 1.N"), so the footer, the docs
-          # version list and CHANGELOG.md always agree. Nothing here asks the GitHub API,
-          # so there is no call that can fail and poison the linker flags.
-          RELEASE="$(find internal/docs/content -mindepth 1 -maxdepth 1 -type d -name '1.*' -printf '%f\n' | grep -E '^1\.[0-9]+$' | sort -t. -k2 -n | tail -n 1)"
-          if [ -z "$RELEASE" ]; then
-            RELEASE="1.0"
-          fi
-          echo "app_version=${RELEASE}" >> "$GITHUB_OUTPUT"
-
+  # The image is built only to check it: it must build, start and answer, and
+  # carry no known serious vulnerabilities. Nothing is published.
   image-check:
-    name: Build and check the image (not pushed)
-    needs: image-meta
+    name: Build and check the image
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     steps:
@@ -452,22 +390,16 @@ jobs:
           context: .
           file: Dockerfile
           load: true
-          tags: ${{ needs.image-meta.outputs.image_ref }}
-          build-args: VERSION=${{ needs.image-meta.outputs.app_version }}
+          tags: rafactools-planner:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Smoke test
         run: |
-          # ALLOW_LOG_MAIL=true: the smoke container has no SMTP configured,
-          # and the app now refuses to start without one unless this is set
-          # (see config.RequireMail) — without it every build fails here,
-          # never reaching Push.
           docker run -d --name smoke -p 18081:8080 \
             -e SESSION_KEY=ci-smoke-test-session-key-not-for-prod-use \
             -e COOKIE_SECURE=false \
-            -e ALLOW_LOG_MAIL=true \
-            "${{ needs.image-meta.outputs.image_ref }}"
+            "rafactools-planner:ci"
           code=""
           for _ in $(seq 1 10); do
             code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18081/health || true)"
@@ -482,49 +414,9 @@ jobs:
       - name: Scan image for vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ needs.image-meta.outputs.image_ref }}
+          image-ref: rafactools-planner:ci
           format: "table"
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: "os,library"
           severity: "CRITICAL,HIGH"
-
-  build:
-    needs: [image-meta, image-check, build-test, go-lint, frontend-lint, browser-tests, workflow-lint, govulncheck, trivy-fs, codeql]
-    # Runs when every job it needs passed or was skipped on purpose (a notes-only
-    # change), and never when one failed or the run was cancelled.
-    if: ${{ github.event_name != 'pull_request' && !cancelled() && !failure() }}
-    name: Build, scan and push image
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      image_ref: ${{ needs.image-meta.outputs.image_ref }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # The layers were built (and are cached) by the image check, so this is quick.
-      - name: Push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: Dockerfile
-          push: true
-          tags: |
-            ${{ needs.image-meta.outputs.image_ref }}
-          build-args: VERSION=${{ needs.image-meta.outputs.app_version }}
-          cache-from: type=gha
-
-      - name: Summary
-        run: |
-          echo "Pushed \`${{ needs.image-meta.outputs.image_ref }}\` — app version \`${{ needs.image-meta.outputs.app_version }}\`" >> "$GITHUB_STEP_SUMMARY"

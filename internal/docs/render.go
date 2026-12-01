@@ -18,7 +18,7 @@ import (
 // URLs. Pages never contain hand-written paths, so the app can move (e.g.
 // under a reverse-proxy prefix) without touching the docs.
 type URLs struct {
-	// Page returns the URL of another page in the same version.
+	// Page returns the URL of another page in the docs.
 	Page func(slug string) string
 	// App returns the URL of an app screen, from a path like "/squadron".
 	App func(path string) string
@@ -32,9 +32,9 @@ var identityURLs = URLs{
 // Render converts a page to HTML. Raw HTML in the Markdown is never passed
 // through (goldmark's default), images are not supported, and every link
 // must be a page slug, an app: link, an in-page #anchor, or https:/mailto:.
-func (v *Version) Render(p *Page, urls URLs) (template.HTML, error) {
+func (l *Library) Render(p *Page, urls URLs) (template.HTML, error) {
 	var linkErr error
-	t := &linkTransformer{v: v, urls: urls, err: &linkErr}
+	t := &linkTransformer{v: l, urls: urls, err: &linkErr}
 	md := goldmark.New(
 		goldmark.WithExtensions(extension.Table),
 		goldmark.WithParserOptions(
@@ -44,10 +44,10 @@ func (v *Version) Render(p *Page, urls URLs) (template.HTML, error) {
 	)
 	var buf bytes.Buffer
 	if err := md.Convert([]byte(p.Source), &buf); err != nil {
-		return "", fmt.Errorf("render %s/%s: %w", v.Label, p.Slug, err)
+		return "", fmt.Errorf("render %s: %w", p.Slug, err)
 	}
 	if linkErr != nil {
-		return "", fmt.Errorf("%s/%s: %w", v.Label, p.Slug, linkErr)
+		return "", fmt.Errorf("%s: %w", p.Slug, linkErr)
 	}
 	// Safe: goldmark escapes text and drops raw HTML unless WithUnsafe is
 	// set, which it is not; link destinations are rewritten or rejected by
@@ -59,7 +59,7 @@ func (v *Version) Render(p *Page, urls URLs) (template.HTML, error) {
 }
 
 type linkTransformer struct {
-	v    *Version
+	v    *Library
 	urls URLs
 	err  *error
 }
@@ -95,7 +95,7 @@ func (t *linkTransformer) Transform(doc *ast.Document, reader text.Reader, _ par
 			default:
 				slug, frag, _ := strings.Cut(dest, "#")
 				if _, ok := t.v.Page(slug); !ok {
-					t.fail("link %q: no page %q in version %s (use a page slug, app:/path, or https://)", dest, slug, t.v.Label)
+					t.fail("link %q: no page %q (use a page slug, app:/path, or https://)", dest, slug)
 					break
 				}
 				u := t.urls.Page(slug)
@@ -111,9 +111,9 @@ func (t *linkTransformer) Transform(doc *ast.Document, reader text.Reader, _ par
 
 // validateLinks renders every page with identity URLs so broken links and
 // unsupported constructs surface when the library is built.
-func (v *Version) validateLinks() error {
-	for _, p := range v.Pages {
-		if _, err := v.Render(p, identityURLs); err != nil {
+func (l *Library) validateLinks() error {
+	for _, p := range l.Pages {
+		if _, err := l.Render(p, identityURLs); err != nil {
 			return fmt.Errorf("docs: %w", err)
 		}
 	}

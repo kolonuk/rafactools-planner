@@ -295,32 +295,3 @@ func applyBankHolidaysTx(tx *sql.Tx, programmeID, squadronID int64, year, month 
 	}
 	return nil
 }
-
-// MaxReminderDays is the furthest ahead a reminder can be set.
-const MaxReminderDays = 28
-
-// ReminderDays is how many days before a parade night with blank boxes the
-// squadron's staff are emailed. Zero is off.
-func (s *Store) ReminderDays(squadronID int64) (int, error) {
-	var n int
-	err := s.db.QueryRow(`SELECT reminder_days FROM squadrons WHERE id = ?`, squadronID).Scan(&n)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, ErrNotFound
-	}
-	return n, err
-}
-
-// SetReminderDays saves it.
-func (s *Store) SetReminderDays(squadronID int64, days int) error {
-	if days < 0 || days > MaxReminderDays {
-		return fmt.Errorf("%w: reminders can be 0 (off) to %d days before", ErrInvalidInput, MaxReminderDays)
-	}
-	res, err := s.db.Exec(`UPDATE squadrons SET reminder_days = ? WHERE id = ?`, days, squadronID)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
-	}
-	return nil
-}

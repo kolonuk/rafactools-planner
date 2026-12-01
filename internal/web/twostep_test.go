@@ -58,7 +58,7 @@ func TestMasterAdminTwoStepSignIn(t *testing.T) {
 	signIn := func(code string) int {
 		c := app.anon()
 		tok := scrapeCSRF(t, c.get("/login"))
-		f := url.Values{"csrf": {tok}, "email": {"master@example.org"}, "password": {testPassword}}
+		f := url.Values{"csrf": {tok}, "username": {"master@example.org"}, "password": {testPassword}}
 		if code != "" {
 			f.Set("code", code)
 		}
@@ -104,7 +104,7 @@ func TestWrongCodesLockTwoStepSignInTemporarily(t *testing.T) {
 
 	attempt := func(code string) (int, string) {
 		c := app.anon()
-		f := url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {"master@example.org"}, "password": {testPassword}, "code": {code}}
+		f := url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "username": {"master@example.org"}, "password": {testPassword}, "code": {code}}
 		// each attempt comes from a different address so the per-address rate
 		// limit is not what stops it
 		req, _ := http.NewRequest("POST", c.base+"/login", strings.NewReader(f.Encode()))

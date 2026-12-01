@@ -10,16 +10,10 @@ RUN go mod download
 
 COPY . .
 
-# VERSION -> internal/version.Version (shown in the web and PDF footers).
-# "1.<N>" (main, test) or "1.<N>+<commit>" (dev) set by deploy.yml for a real build; defaults to "dev" for
-# a local `docker build .` with no --build-arg.
-ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=linux go build \
-      -ldflags "-X rafactools-planner/internal/version.Version=${VERSION}" \
-      -o /out/server ./cmd/server
+RUN CGO_ENABLED=0 GOOS=linux go build -o /out/server ./cmd/server
 RUN mkdir -p /appdata
 
-# distroless static — no shell, no libc, ca-certs included for SMTP TLS.
+# distroless static — no shell, no libc, ca-certs included.
 # :nonroot runs as UID 65532. SQLite's DB file lives on a mounted volume at
 # /data (see docker-compose.yml).
 FROM gcr.io/distroless/static-debian13:nonroot

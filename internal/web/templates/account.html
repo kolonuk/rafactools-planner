@@ -11,7 +11,7 @@
   <label data-private>Your name (optional)
     <input type="text" name="display_name" value="{{.DisplayName}}" maxlength="80" autocomplete="name" placeholder="Fg Off Smith">
   </label>
-  <p class="muted">Shown to your squadron in the members list and as a suggestion in the programme grid's Instructor boxes. If you leave it blank, your email address is shown instead.</p>
+  <p class="muted">Shown to your squadron in the members list and as a suggestion in the programme grid's Instructor boxes. If you leave it blank, your username is shown instead.</p>
   <button type="submit">Save</button>
 </form>
 
@@ -51,7 +51,6 @@
 
 {{if .TwoStepOffered}}
 <h2>Site settings</h2>
-<p><a href="{{url "/admin/mail"}}">Email settings</a>: choose how the site sends email, change the login, and send a test message.</p>
 
 <h2>Two-step sign-in</h2>
 <section class="card">
@@ -123,24 +122,6 @@
   {{end}}
 </section>
 
-{{if .EmailChangeAllowed}}
-<h2>Change email address</h2>
-<form method="post" action="{{url "/account/email"}}" class="card">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  {{if .EmailError}}<p class="error">{{.EmailError}}</p>{{end}}
-  <label>New email address
-    <input type="email" name="new_email" required maxlength="200" autocomplete="email" data-private>
-  </label>
-  <label>Your password
-    <input type="password" name="current_password" required autocomplete="current-password">
-  </label>
-  <p class="muted">We send a link to the new address; your address changes when you open it, and the old address is told. Addresses on the RAFAC domain can't be used.</p>
-  <button type="submit">Send the confirmation link</button>
-</form>
-{{else if .EmailChangeFixed}}
-<h2>Email address</h2>
-<p class="muted">Your address is on the RAFAC domain, so it can't be changed here.</p>
-{{end}}
 
 <h2>Change password</h2>
 <form method="post" action="{{url "/account/password"}}" class="card">
@@ -152,7 +133,7 @@
   <label>New password
     <input type="password" name="new_password" required minlength="12" maxlength="72" autocomplete="new-password">
   </label>
-  <p class="muted">12 to 72 characters. Your other sessions on other browsers are signed out; this one stays signed in. Forgotten it? <a href="{{url "/forgot"}}">Reset it by email</a> instead.</p>
+  <p class="muted">12 to 72 characters. Your other sessions on other browsers are signed out; this one stays signed in. instead.</p>
   <button type="submit">Change password</button>
 </form>
 {{end}}

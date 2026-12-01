@@ -333,12 +333,6 @@ a { color: var(--md-primary); }
 .nights-input { position: absolute; opacity: 0; pointer-events: none; }
 #nights-parade:checked ~ table.grid tr.non-parade-row { display: none; }
 
-.version-footer {
-  text-align: center;
-  padding: 16px 20px 24px;
-  font-size: 0.78em;
-  color: var(--md-on-surface-variant);
-}
 
 /* --- Documentation (/docs) ------------------------------------------- */
 .docs { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 32px; align-items: start; }

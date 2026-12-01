@@ -11,16 +11,12 @@ import (
 func squadronWithEditor(t *testing.T) (svc *Service, sq, ownerID, editorID int64) {
 	t.Helper()
 	svc = newTestService(t)
-	ownerID, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	ownerID, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sq)
-	tok, err := svc.CreateInvite(sq, ownerID, "ed@example.org")
-	if err != nil {
-		t.Fatal(err)
-	}
-	editorID, _, err = svc.AcceptInvite(tok, "editorpassword1")
+	editorID, err = svc.addMember(sq, ownerID, "ed@example.org", "editorpassword1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +26,6 @@ func squadronWithEditor(t *testing.T) (svc *Service, sq, ownerID, editorID int64
 func TestInactiveMemberCannotSignInOrReset(t *testing.T) {
 	svc, sq, owner, editor := squadronWithEditor(t)
 	sess, _, _ := svc.CreateSession(editor)
-	svc.RequestPasswordReset("ed@example.org") // a pending link
 
 	if err := svc.SetMemberActive(sq, editor, owner, false); err != nil {
 		t.Fatal(err)
@@ -44,38 +39,12 @@ func TestInactiveMemberCannotSignInOrReset(t *testing.T) {
 	if _, err := svc.Authenticate("ed@example.org", "wrong password here"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Errorf("wrong password, inactive = %v: it must not reveal the status", err)
 	}
-	if _, ok, _ := svc.RequestPasswordReset("ed@example.org"); ok {
-		t.Error("a reset was sent to an inactive member")
-	}
-	var n int
-	svc.db.QueryRow(`SELECT COUNT(*) FROM password_resets WHERE user_id = ?`, editor).Scan(&n)
-	if n != 0 {
-		t.Error("a pending reset link survived deactivation")
-	}
 
 	if err := svc.SetMemberActive(sq, editor, owner, true); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Authenticate("ed@example.org", "editorpassword1"); err != nil {
 		t.Errorf("after reactivation: %v", err)
-	}
-}
-
-func TestResetLinkIssuedBeforeDeactivationIsVoid(t *testing.T) {
-	svc, sq, owner, editor := squadronWithEditor(t)
-	token, ok, err := svc.RequestPasswordReset("ed@example.org")
-	if err != nil || !ok {
-		t.Fatalf("reset: %v %v", ok, err)
-	}
-	// Re-insert after deactivation to prove the link itself is refused, not only deleted.
-	svc.SetMemberActive(sq, editor, owner, false)
-	svc.db.Exec(`INSERT INTO password_resets (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)`,
-		hashResetToken(token), editor, time.Now().Add(time.Hour), time.Now())
-	if err := svc.CheckPasswordReset(token); !errors.Is(err, ErrResetInvalid) {
-		t.Errorf("link for an inactive member = %v, want ErrResetInvalid", err)
-	}
-	if err := svc.ResetPassword(token, "a brand new password!"); !errors.Is(err, ErrResetInvalid) {
-		t.Errorf("reset for an inactive member = %v", err)
 	}
 }
 
@@ -101,15 +70,14 @@ func TestDeactivationGuards(t *testing.T) {
 		t.Errorf("unknown = %v", err)
 	}
 	// Another squadron's member is not reachable.
-	other, _, _ := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
+	other, _ := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
 	if err := svc.SetMemberActive(sq, other, owner, false); !errors.Is(err, ErrNotMember) {
 		t.Errorf("another squadron's member = %v", err)
 	}
 
 	// With a second owner, either can be deactivated, and an inactive owner
 	// does not count as one: the remaining owner is then the last.
-	tok, _ := svc.CreateInvite(sq, owner, "second@example.org")
-	second, _, _ := svc.AcceptInvite(tok, "secondpassword12")
+	second, _ := svc.addMember(sq, owner, "second@example.org", "secondpassword12")
 	if err := svc.SetMemberActive(sq, second, owner, false); err != nil {
 		t.Fatalf("second owner: %v", err)
 	}
@@ -196,10 +164,6 @@ func TestTemporaryPasswordExpiresAfterSevenDays(t *testing.T) {
 	if _, err := svc.Authenticate("ed@example.org", tp.Plain); !errors.Is(err, ErrTempPasswordExpired) {
 		t.Errorf("expired temp password = %v, want ErrTempPasswordExpired", err)
 	}
-	// They are not stuck: the ordinary reset link still works.
-	if _, ok, _ := svc.RequestPasswordReset("ed@example.org"); !ok {
-		t.Error("no reset link for a member whose temporary password expired")
-	}
 }
 
 func TestNoTemporaryPasswordForInactiveOrOtherSquadronMembers(t *testing.T) {
@@ -208,7 +172,7 @@ func TestNoTemporaryPasswordForInactiveOrOtherSquadronMembers(t *testing.T) {
 	if _, err := svc.PrepareTempPassword(sq, editor, owner); !errors.Is(err, ErrMemberInactive) {
 		t.Errorf("inactive = %v, want ErrMemberInactive", err)
 	}
-	other, _, _ := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
+	other, _ := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
 	if _, err := svc.PrepareTempPassword(sq, other, owner); !errors.Is(err, ErrNotMember) {
 		t.Errorf("other squadron = %v", err)
 	}
@@ -218,95 +182,5 @@ func TestNoTemporaryPasswordForInactiveOrOtherSquadronMembers(t *testing.T) {
 	svc.SetMemberActive(sq, editor, owner, false)
 	if err := svc.ApplyTempPassword(tp); !errors.Is(err, ErrMemberInactive) {
 		t.Errorf("apply after deactivation = %v", err)
-	}
-}
-
-func TestChangeEmailRules(t *testing.T) {
-	svc, _, owner, editor := squadronWithEditor(t)
-
-	if svc.CanChangeEmail(owner) {
-		t.Error("a RAFAC-domain address can be changed")
-	}
-	if _, _, err := svc.RequestEmailChange(owner, "new@example.org", "ownerpassword1"); !errors.Is(err, ErrEmailChangeNotAllowed) {
-		t.Errorf("RAFAC address = %v", err)
-	}
-	if !svc.CanChangeEmail(editor) {
-		t.Fatal("an ordinary address cannot be changed")
-	}
-	for name, tc := range map[string]struct {
-		email, pw string
-		want      error
-	}{
-		"wrong password":      {"new@example.org", "wrong password!!", ErrWrongPassword},
-		"not an address":      {"nope", "editorpassword1", ErrNewEmailInvalid},
-		"display name form":   {"Bob <bob@example.org>", "editorpassword1", ErrNewEmailInvalid},
-		"on the claim domain": {"oc.9@rafac.mod.gov.uk", "editorpassword1", ErrNewEmailOnClaimDomain},
-		"already in use":      {"SNCO.1234@rafac.mod.gov.uk", "editorpassword1", ErrNewEmailOnClaimDomain},
-	} {
-		if _, _, err := svc.RequestEmailChange(editor, tc.email, tc.pw); !errors.Is(err, tc.want) {
-			t.Errorf("%s = %v, want %v", name, err, tc.want)
-		}
-	}
-	tok2, _ := svc.CreateInvite(1, owner, "taken@example.org")
-	svc.AcceptInvite(tok2, "takenpassword123")
-	if _, _, err := svc.RequestEmailChange(editor, "Taken@Example.org", "editorpassword1"); !errors.Is(err, ErrEmailTaken) {
-		t.Errorf("in use = %v", err)
-	}
-}
-
-func TestChangeEmailFlowConfirmsOnceAndKeepsSessions(t *testing.T) {
-	svc, _, _, editor := squadronWithEditor(t)
-	sess, _, _ := svc.CreateSession(editor)
-	svc.RequestPasswordReset("ed@example.org")
-
-	_, normalized, err := svc.RequestEmailChange(editor, " Fresh.Address@Example.org ", "editorpassword1")
-	if err == nil || normalized != "" {
-		// leading/trailing spaces are not an address: the caller trims first
-		t.Logf("untrimmed input -> %v (callers trim)", err)
-	}
-	token, normalized, err := svc.RequestEmailChange(editor, "Fresh.Address@Example.org", "editorpassword1")
-	if err != nil || normalized != "fresh.address@example.org" {
-		t.Fatalf("request: %q %v", normalized, err)
-	}
-	// Nothing changes before the link is confirmed, and previewing does not use it.
-	if u, _ := svc.Authenticate("ed@example.org", "editorpassword1"); u == nil {
-		t.Fatal("address changed before confirmation")
-	}
-	if to, err := svc.EmailChangeTarget(token); err != nil || to != normalized {
-		t.Errorf("target = %q %v", to, err)
-	}
-	uid, oldE, newE, err := svc.ConfirmEmailChange(token)
-	if err != nil || uid != editor || oldE != "ed@example.org" || newE != normalized {
-		t.Fatalf("confirm: %d %q %q %v", uid, oldE, newE, err)
-	}
-	if _, err := svc.Authenticate("ed@example.org", "editorpassword1"); err == nil {
-		t.Error("the old address still signs in")
-	}
-	if _, err := svc.Authenticate(normalized, "editorpassword1"); err != nil {
-		t.Errorf("the new address cannot sign in: %v", err)
-	}
-	if u, _ := svc.UserBySession(sess); u == nil || u.Email != normalized {
-		t.Errorf("the session was lost or shows the old address: %+v", u)
-	}
-	if _, _, _, err := svc.ConfirmEmailChange(token); !errors.Is(err, ErrEmailChangeInvalid) {
-		t.Errorf("link reused = %v", err)
-	}
-	var n int
-	svc.db.QueryRow(`SELECT COUNT(*) FROM password_resets WHERE user_id = ?`, editor).Scan(&n)
-	if n != 0 {
-		t.Error("a reset link for the old address survived")
-	}
-}
-
-func TestChangeEmailLinkExpiresAndNewRequestReplacesOld(t *testing.T) {
-	svc, _, _, editor := squadronWithEditor(t)
-	t1, _, _ := svc.RequestEmailChange(editor, "one@example.org", "editorpassword1")
-	t2, _, _ := svc.RequestEmailChange(editor, "two@example.org", "editorpassword1")
-	if _, err := svc.EmailChangeTarget(t1); !errors.Is(err, ErrEmailChangeInvalid) {
-		t.Errorf("the older link still works: %v", err)
-	}
-	svc.db.Exec(`UPDATE email_changes SET expires_at = ?`, time.Now().Add(-time.Minute))
-	if _, _, _, err := svc.ConfirmEmailChange(t2); !errors.Is(err, ErrEmailChangeInvalid) {
-		t.Errorf("expired link = %v", err)
 	}
 }

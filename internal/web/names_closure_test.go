@@ -17,13 +17,13 @@ func displayNameOf(t *testing.T, app *testApp, email string) string {
 	return name
 }
 
-func TestSetupAndInviteFormsTakeAnOptionalName(t *testing.T) {
+func TestSetupAndJoinFormsTakeAnOptionalName(t *testing.T) {
 	app := newApp(t)
 
 	// A name that is too long is refused before anything is created.
 	anon := app.anon()
 	tok := scrapeCSRF(t, anon.get("/setup"))
-	resp := anon.postRaw("/setup", url.Values{"csrf": {tok}, "squadron_number": {"7002"}, "squadron_name": {"7002 Sqn"}, "email": {"oc.7002@rafac.mod.gov.uk"},
+	resp := anon.postRaw("/setup", url.Values{"csrf": {tok}, "squadron_number": {"7002"}, "squadron_name": {"7002 Sqn"}, "username": {"oc.7002@rafac.mod.gov.uk"},
 		"password": {testPassword}, "display_name": {strings.Repeat("x", 81)}})
 	if !strings.Contains(body(resp), "at most 80 characters") {
 		t.Error("a too-long name was not refused")
@@ -37,7 +37,7 @@ func TestSetupAndInviteFormsTakeAnOptionalName(t *testing.T) {
 	if !strings.Contains(body(anon.get("/setup")), `name="display_name"`) {
 		t.Error("the setup form has no name box")
 	}
-	resp = anon.postRaw("/setup", url.Values{"csrf": {tok}, "squadron_number": {"7001"}, "squadron_name": {"7001 Sqn"}, "email": {"oc.7001@rafac.mod.gov.uk"},
+	resp = anon.postRaw("/setup", url.Values{"csrf": {tok}, "squadron_number": {"7001"}, "squadron_name": {"7001 Sqn"}, "username": {"oc.7001@rafac.mod.gov.uk"},
 		"password": {testPassword}, "display_name": {"  Fg Off   Smith "}})
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("setup -> %d", resp.StatusCode)
@@ -46,25 +46,25 @@ func TestSetupAndInviteFormsTakeAnOptionalName(t *testing.T) {
 		t.Errorf("name = %q, want it tidied", got)
 	}
 
-	// The name box is optional on an invitation too.
+	// The name box is optional when joining too.
 	owner := "oc.7001@rafac.mod.gov.uk"
 	var sqID, ownerID int64
 	if err := app.db.QueryRow(`SELECT squadron_id, id FROM users WHERE email = ?`, owner).Scan(&sqID, &ownerID); err != nil {
 		t.Fatal(err)
 	}
-	invite, err := app.auth.CreateInvite(sqID, ownerID, "named@example.org")
+	link, err := app.auth.CreateJoinLink(sqID, ownerID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := app.anon()
-	page := body(c.get("/invite/" + invite))
+	page := body(c.get("/join/" + link))
 	if !strings.Contains(page, `name="display_name"`) {
-		t.Error("the invite form has no name box")
+		t.Error("the join form has no name box")
 	}
-	csrf := scrapeCSRF(t, c.get("/invite/"+invite))
-	wantRedirect(t, c.postRaw("/invite/"+invite, url.Values{"csrf": {csrf}, "password": {testPassword}, "display_name": {"Mr Jones"}}), "/")
+	csrf := scrapeCSRF(t, c.get("/join/"+link))
+	wantRedirect(t, c.postRaw("/join/"+link, url.Values{"csrf": {csrf}, "username": {"named@example.org"}, "password": {testPassword}, "display_name": {"Mr Jones"}}), "/")
 	if got := displayNameOf(t, app, "named@example.org"); got != "Mr Jones" {
-		t.Errorf("invited name = %q", got)
+		t.Errorf("joined name = %q", got)
 	}
 }
 

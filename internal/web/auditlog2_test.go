@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestSecurityLogRecordsSignInsFailuresAndPasswordChanges(t *testing.T) {
@@ -17,16 +16,16 @@ func TestSecurityLogRecordsSignInsFailuresAndPasswordChanges(t *testing.T) {
 	// A wrong password for a real account is logged (once, however often it is repeated).
 	for i := 0; i < 3; i++ {
 		c := app.anon()
-		c.post("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {email}, "password": {"not the password at all"}})
+		c.post("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "username": {email}, "password": {"not the password at all"}})
 		c.xff = "198.51.100." + strconv.Itoa(i+1)
 	}
 	// An unknown address leaves no trace: there is no squadron to show it to.
 	c := app.anon()
-	c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {"nobody@example.org"}, "password": {"whatever whatever"}})
+	c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "username": {"nobody@example.org"}, "password": {"whatever whatever"}})
 
 	wantRedirect(t, owner.post("/account/password", url.Values{"current_password": {testPassword}, "new_password": {"a brand new long password"}}), "/account?changed=1")
 	owner2 := app.anon()
-	if resp := owner2.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, owner2.get("/login"))}, "email": {email}, "password": {"a brand new long password"}}); resp.StatusCode != http.StatusSeeOther {
+	if resp := owner2.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, owner2.get("/login"))}, "username": {email}, "password": {"a brand new long password"}}); resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("login with the new password = %d", resp.StatusCode)
 	}
 
@@ -47,19 +46,12 @@ func TestSecurityLogRecordsSignInsFailuresAndPasswordChanges(t *testing.T) {
 	}
 }
 
-func TestPasswordResetAndSignOutOthersAndSettingsAreLogged(t *testing.T) {
+func TestSignOutOthersAndSettingsAreLogged(t *testing.T) {
 	app := newApp(t)
 	email := app.owner("1502")
 	a, b := app.login(email), app.login(email)
 
-	token, send, err := app.auth.RequestPasswordReset(email)
-	if err != nil || !send {
-		t.Fatalf("reset request: %v %v", send, err)
-	}
-	r := app.anon()
-	wantRedirect(t, r.postRaw("/reset/"+token, url.Values{"csrf": {scrapeCSRF(t, r.get("/reset/"+token))}, "password": {testPassword}}), "/login?reset=1")
-
-	owner := app.login(email) // the reset signed everyone out
+	owner := app.login(email)
 	owner.post("/squadron", url.Values{"name": {"Renamed"}, "subtitle": {"x"}, "protective_marking": {"OFFICIAL"}, "classifications": {"A\nB"}})
 	app.login(email)
 	wantRedirect(t, owner.post("/account/sessions/signout-others", url.Values{}), "/account?signedout=1")
@@ -67,7 +59,7 @@ func TestPasswordResetAndSignOutOthersAndSettingsAreLogged(t *testing.T) {
 	_ = b
 
 	page := body(owner.get("/squadron"))
-	for _, want := range []string{"Reset their password from the emailed link", "Saved the squadron settings", "Signed out their other sessions"} {
+	for _, want := range []string{"Saved the squadron settings", "Signed out their other sessions"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("log lacks %q", want)
 		}
@@ -105,40 +97,6 @@ func TestOwnersCanDownloadTheSecurityLogAsASafeCSV(t *testing.T) {
 	}
 	if got := ts.a.anon().get("/squadron/security-log.csv").StatusCode; got != http.StatusSeeOther {
 		t.Errorf("anonymous download = %d, want a redirect to log in", got)
-	}
-}
-
-func TestOwnersAreEmailedWhenTheMasterAdminViewsTheirSquadronAtMostHourly(t *testing.T) {
-	ts, master, sqA, _ := masterApp(t)
-	idA := strconv.FormatInt(sqA, 10)
-
-	wait := func(n int) {
-		t.Helper()
-		deadline := time.Now().Add(3 * time.Second)
-		for time.Now().Before(deadline) {
-			ts.a.mail.mu.Lock()
-			got := len(ts.a.mail.notices)
-			ts.a.mail.mu.Unlock()
-			if got >= n {
-				return
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
-		t.Fatalf("expected %d notice(s)", n)
-	}
-	master.post("/account/switch", url.Values{"squadron_id": {idA}})
-	wait(1)
-	master.post("/account/switch", url.Values{"back": {"1"}})
-	master.post("/account/switch", url.Values{"squadron_id": {idA}})
-	time.Sleep(200 * time.Millisecond)
-
-	ts.a.mail.mu.Lock()
-	defer ts.a.mail.mu.Unlock()
-	if len(ts.a.mail.notices) != 1 {
-		t.Fatalf("%d notices, want 1 (throttled to one an hour): %v", len(ts.a.mail.notices), ts.a.mail.notices)
-	}
-	if !strings.HasPrefix(ts.a.mail.notices[0], ts.ownerAEmail+"|") {
-		t.Errorf("notice went to %q, want the owner only (not the editor)", ts.a.mail.notices[0])
 	}
 }
 

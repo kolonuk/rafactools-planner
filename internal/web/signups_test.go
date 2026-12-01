@@ -21,7 +21,7 @@ func TestSetupIsOpenOnlyUntilTheSquadronExists(t *testing.T) {
 	if got := anon.get("/setup").StatusCode; got != http.StatusForbidden {
 		t.Errorf("GET /setup once the squadron exists = %d, want 403", got)
 	}
-	resp := anon.post("/setup", url.Values{"email": {"someone@rafac.mod.gov.uk"}, "password": {"averylongpassword1"}, "squadron_number": {"1302"}})
+	resp := anon.post("/setup", url.Values{"username": {"someone"}, "password": {"averylongpassword1"}, "squadron_number": {"1302"}})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("POST /setup once the squadron exists = %d, want 403", resp.StatusCode)
 	}

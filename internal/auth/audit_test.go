@@ -8,7 +8,7 @@ import (
 
 func TestAuditRecordsCapsAndPrunes(t *testing.T) {
 	svc := newTestService(t)
-	uid, _, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	uid, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	var sq int64
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, uid).Scan(&sq)
 
@@ -37,7 +37,7 @@ func TestAuditRecordsCapsAndPrunes(t *testing.T) {
 
 func TestAuditUserFindsSquadronAndCollapsesRepeatedFailures(t *testing.T) {
 	svc := newTestService(t)
-	uid, _, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	uid, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	var sq int64
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, uid).Scan(&sq)
 
@@ -71,7 +71,7 @@ func TestAuditUserFindsSquadronAndCollapsesRepeatedFailures(t *testing.T) {
 
 func TestRecentAudit(t *testing.T) {
 	svc := newTestService(t)
-	uid, _, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	uid, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	var sq int64
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, uid).Scan(&sq)
 	if svc.RecentAudit(sq, AuditMasterView, time.Hour) {

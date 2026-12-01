@@ -2,8 +2,8 @@
 <h1>Log in</h1>
 <form method="post" action="{{url "/login"}}" class="card">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <label>Email
-    <input type="email" name="email" required autofocus>
+  <label>Username
+    <input type="text" name="username" required autofocus autocomplete="username" autocapitalize="none">
   </label>
   <label>Password
     <input type="password" name="password" required>
@@ -14,6 +14,5 @@
   {{template "turnstile" .}}
   <button type="submit">Log in</button>
 </form>
-<p class="muted"><a href="{{url "/forgot"}}">Forgot your password?</a></p>
-<p class="muted">{{if .SetupOpen}}Setting this site up for the first time? <a href="{{url "/setup"}}">Create account</a>. {{end}}Invited by an owner? Use the link from their email.</p>
+<p class="muted">{{if .SetupOpen}}Setting this site up for the first time? <a href="{{url "/setup"}}">Create account</a>. {{end}}Forgotten your password? Ask a member of your squadron to give you a new one.</p>
 {{end}}

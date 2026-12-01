@@ -16,9 +16,7 @@ import (
 	"rafactools-planner/internal/config"
 	"rafactools-planner/internal/db"
 	"rafactools-planner/internal/docs"
-	"rafactools-planner/internal/mail"
 	"rafactools-planner/internal/programme"
-	"rafactools-planner/internal/settings"
 	"rafactools-planner/internal/web"
 )
 
@@ -43,21 +41,16 @@ func runValidateHTML() error {
 	defer database.Close()
 	cfg := config.Config{
 		SessionKey: "html-validate-session-key-0123456789abcdef",
-		BaseURL:    "http://localhost", SkipEmailVerification: true,
+		BaseURL:    "http://localhost",
 	}
 	lib, err := docs.Embedded()
 	if err != nil {
 		return err
 	}
-	authSvc := auth.NewService(database, cfg.SessionKey, false, true)
-	siteSettings, err := settings.New(database, cfg.SessionKey, config.MailKeys, []string{"SMTP_PASS"})
-	if err != nil {
-		return err
-	}
+	authSvc := auth.NewService(database, cfg.SessionKey, false)
 	srv := httptest.NewServer(web.NewRouter(&web.Deps{
 		Auth:  authSvc,
-		Store: programme.NewStore(database), Mail: mail.Sender{}, Docs: lib, Cfg: cfg,
-		Settings: siteSettings, Env: func(string) string { return "" },
+		Store: programme.NewStore(database), Docs: lib, Cfg: cfg,
 	}))
 	defer srv.Close()
 
@@ -91,7 +84,7 @@ func runValidateHTML() error {
 		if err != nil {
 			return err
 		}
-		resp, err := client.PostForm(srv.URL+path, url.Values{"csrf": {tok}, "email": {"oc.1@rafac.mod.gov.uk"}, "squadron_number": {"1"}, "password": {"a long enough password"}})
+		resp, err := client.PostForm(srv.URL+path, url.Values{"csrf": {tok}, "username": {"oc.1"}, "squadron_number": {"1"}, "password": {"a long enough password"}})
 		if err != nil {
 			return err
 		}
@@ -114,12 +107,12 @@ func runValidateHTML() error {
 		return os.WriteFile(filepath.Join(pagesDir, name+".html"), []byte(page), 0o600)
 	}
 
-	for _, p := range []string{"login", "setup", "forgot"} {
+	for _, p := range []string{"login", "setup"} {
 		if err := save(p, "/"+p); err != nil {
 			return err
 		}
 	}
-	// Set the site up (dev mode skips the confirmation email) and sign
+	// Set the site up and sign
 	// in, so the programme pages below can be validated.
 	if err := post("/setup"); err != nil {
 		return err
@@ -156,11 +149,10 @@ func runValidateHTML() error {
 			return err
 		}
 	}
-	next, _ := lib.Version(docs.Next)
-	for _, p := range next.Pages {
-		path := "/docs/next/" + p.Slug
+	for _, p := range lib.Pages {
+		path := "/docs/" + p.Slug
 		if p.Slug == "index" {
-			path = "/docs/next/"
+			path = "/docs/"
 		}
 		if err := save("docs-"+p.Slug, path); err != nil {
 			return err

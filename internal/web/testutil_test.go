@@ -14,7 +14,6 @@ import (
 	"rafactools-planner/internal/docs"
 	"regexp"
 	"strings"
-	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -25,7 +24,6 @@ import (
 	"rafactools-planner/internal/config"
 	"rafactools-planner/internal/db"
 	"rafactools-planner/internal/programme"
-	"rafactools-planner/internal/settings"
 )
 
 const testPassword = "correct horse battery staple"
@@ -40,15 +38,12 @@ func TestMain(m *testing.M) {
 // by httptest. Nothing is mocked: tests exercise middleware, handlers,
 // templates, auth and storage together, the way a browser would.
 type testApp struct {
-	t        *testing.T
-	srv      *httptest.Server
-	db       *sql.DB
-	settings *settings.Store
-	env      map[string]string // the "environment" the settings page sees
-	auth     *auth.Service
-	store    *programme.Store
-	cfg      config.Config
-	mail     *recordingMail
+	t     *testing.T
+	srv   *httptest.Server
+	db    *sql.DB
+	auth  *auth.Service
+	store *programme.Store
+	cfg   config.Config
 	// turnstileOK decides what the fake Turnstile verifier answers.
 	turnstileOK func(token string) bool
 }
@@ -74,16 +69,10 @@ func newAppWithDocs(t *testing.T, lib *docs.Library, tweak ...func(*config.Confi
 	for _, f := range tweak {
 		f(&cfg)
 	}
-	a := &testApp{t: t, db: database, cfg: cfg, mail: &recordingMail{}}
-	a.auth = auth.NewService(database, cfg.SessionKey, cfg.CookieSecure, cfg.SkipEmailVerification)
+	a := &testApp{t: t, db: database, cfg: cfg}
+	a.auth = auth.NewService(database, cfg.SessionKey, cfg.CookieSecure)
 	a.store = programme.NewStore(database)
-	a.settings, err = settings.New(database, cfg.SessionKey, config.MailKeys, []string{"SMTP_PASS"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	a.env = map[string]string{}
-	a.srv = httptest.NewServer(NewRouter(&Deps{Auth: a.auth, Store: a.store, Mail: a.mail, Docs: lib, Cfg: cfg,
-		Settings: a.settings, Env: func(k string) string { return a.env[k] },
+	a.srv = httptest.NewServer(NewRouter(&Deps{Auth: a.auth, Store: a.store, Docs: lib, Cfg: cfg,
 		Turnstile: func(_ context.Context, token, _ string) (bool, error) {
 			return a.turnstileOK != nil && a.turnstileOK(token), nil
 		}}))
@@ -131,18 +120,18 @@ func (a *testApp) owner(number string) string {
 }
 
 // member adds a user with the given role to the squadron of `ownerEmail`
-// through the real invite path.
+// through the real join-link path.
 func (a *testApp) member(ownerEmail, email string) {
 	a.t.Helper()
 	var sqID, ownerID int64
 	if err := a.db.QueryRow(`SELECT squadron_id, id FROM users WHERE email = ?`, ownerEmail).Scan(&sqID, &ownerID); err != nil {
 		a.t.Fatal(err)
 	}
-	tok, err := a.auth.CreateInvite(sqID, ownerID, email)
+	tok, err := a.auth.CreateJoinLink(sqID, ownerID)
 	if err != nil {
 		a.t.Fatal(err)
 	}
-	if _, _, err := a.auth.AcceptInvite(tok, testPassword); err != nil {
+	if _, _, err := a.auth.JoinWithLink(tok, email, testPassword); err != nil {
 		a.t.Fatal(err)
 	}
 }
@@ -185,7 +174,7 @@ func (a *testApp) loginViaForm(email string) *client {
 	c := a.anon()
 	resp := c.get("/login")
 	token := scrapeCSRF(a.t, resp)
-	resp = c.postRaw("/login", url.Values{"csrf": {token}, "email": {email}, "password": {testPassword}, "cf-turnstile-response": {"good"}})
+	resp = c.postRaw("/login", url.Values{"csrf": {token}, "username": {email}, "password": {testPassword}, "cf-turnstile-response": {"good"}})
 	if resp.StatusCode != http.StatusSeeOther {
 		a.t.Fatalf("login as %s: status %d, want 303", email, resp.StatusCode)
 	}
@@ -289,155 +278,19 @@ var regexpHref = regexp.MustCompile(`(?:href|action)="([^"]+)"`)
 // in internal/docs.
 func testDocs(t *testing.T) *docs.Library {
 	t.Helper()
-	page := func(title, since, changed, body string) *fstest.MapFile {
-		fm := "---\ntitle: " + title + "\norder: 1\nsummary: s\nsince: " + since + "\n" + changed + "---\n" + body
-		return &fstest.MapFile{Data: []byte(fm)}
+	page := func(title, extra, body string) *fstest.MapFile {
+		return &fstest.MapFile{Data: []byte("---\ntitle: " + title + "\norder: 1\nsummary: s\n" + extra + "---\n" + body)}
 	}
 	lib, err := docs.New(fstest.MapFS{
-		"1.1/index.md":   page("Home", "1.0", "", "Welcome one.\n\nSee [roles](roles).\n"),
-		"1.1/roles.md":   page("Roles", "1.0", "", "Owners edit.\nViewers read.\n"),
-		"next/index.md":  page("Home", "1.0", "changed:\n  - next: Reworded.\n", "Welcome two.\n\nSee [roles](roles) and [settings](app:/squadron).\n\nRaw <script>alert(1)</script> html.\n"),
-		"next/roles.md":  page("Roles", "1.0", "audience: admin\nchanged:\n  - next: Viewers can export PDFs.\n", "Owners edit.\nEditors edit.\nViewers read and export.\n\n## Owners\n\nAn owner can do everything.\n"),
-		"next/extra.md":  page("Extra", "next", "audience: dev\n", "A new page.\n"),
-		"next/basics.md": page("Basics", "1.0", "audience: user\n", "The basics.\n"),
+		"index.md":  page("Home", "", "Welcome.\n\nSee [roles](roles) and [settings](app:/squadron).\n\nRaw <script>alert(1)</script> html.\n"),
+		"roles.md":  page("Roles", "audience: admin\n", "Members edit.\n\n## Owners\n\nA member can do everything.\n"),
+		"extra.md":  page("Extra", "audience: dev\n", "A new page.\n"),
+		"basics.md": page("Basics", "audience: user\n", "The basics.\n"),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return lib
-}
-
-// recordingMail stands in for the SMTP sender and keeps what would have been
-// emailed, so tests can follow the real links. Sending happens in the
-// background in the handlers, so reads wait briefly.
-type recordingMail struct {
-	mu       sync.Mutex
-	sent     []sentMail
-	tests    []string
-	temps    []tempMail
-	tempErr  error
-	verifies []string
-	changed  []string
-	notices  []string
-	notes    []sentNotice
-	testErr  error
-}
-
-type sentNotice struct{ To, Subject, Body string }
-
-type sentMail struct{ Kind, To, Token string }
-
-func (m *recordingMail) add(kind, to, token string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.sent = append(m.sent, sentMail{kind, to, token})
-	return nil
-}
-
-func (m *recordingMail) SendVerification(to, _, token string) error {
-	return m.add("verify", to, token)
-}
-func (m *recordingMail) SendInvite(to, _, token, _, _ string) error {
-	return m.add("invite", to, token)
-}
-func (m *recordingMail) SendMasterViewNotice(to, squadronName, whenUTC string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.notices = append(m.notices, to+"|"+squadronName)
-	return nil
-}
-
-func (m *recordingMail) SendTempPassword(to, squadronName, loginURL, password, expiresUTC string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.tempErr != nil {
-		return m.tempErr
-	}
-	m.temps = append(m.temps, tempMail{To: to, Squadron: squadronName, URL: loginURL, Password: password, Expires: expiresUTC})
-	return nil
-}
-
-func (m *recordingMail) SendEmailChangeVerify(to, link string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.verifies = append(m.verifies, to+"|"+link)
-	return nil
-}
-
-func (m *recordingMail) SendEmailChanged(to, newEmail string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.changed = append(m.changed, to+"|"+newEmail)
-	return nil
-}
-
-type tempMail struct{ To, Squadron, URL, Password, Expires string }
-
-func (m *recordingMail) SendTest(to string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.tests = append(m.tests, to)
-	return m.testErr
-}
-
-func (m *recordingMail) SendPasswordReset(to, _, token string) error {
-	return m.add("reset", to, token)
-}
-
-// waitFor returns the first matching message, waiting up to two seconds.
-func (m *recordingMail) waitFor(t *testing.T, kind, to string) (sentMail, bool) {
-	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
-	for {
-		m.mu.Lock()
-		for _, s := range m.sent {
-			if s.Kind == kind && s.To == to {
-				m.mu.Unlock()
-				return s, true
-			}
-		}
-		m.mu.Unlock()
-		if time.Now().After(deadline) {
-			return sentMail{}, false
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
-// count returns how many messages of a kind went out (after a short settle,
-// so a wrongly-sent background email would have arrived).
-func (m *recordingMail) count(kind string) int {
-	time.Sleep(150 * time.Millisecond)
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	n := 0
-	for _, s := range m.sent {
-		if s.Kind == kind {
-			n++
-		}
-	}
-	return n
-}
-
-// Every page carries its own request id in a <meta> tag (and error pages show
-// it as "(reference ...)"); comparisons of "these
-// two responses must be identical" strip it first.
-var requestIDMeta = regexp.MustCompile(`<meta name="request-id" content="[0-9a-f]+">|\(reference [0-9a-f]+\)`)
-
-func stripRequestID(s string) string { return requestIDMeta.ReplaceAllString(s, "") }
-
-// waitFor polls until cond is true (for work the server does in the background,
-// such as sending a notice email), or fails the test after a few seconds.
-func waitFor(t *testing.T, cond func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if cond() {
-			return
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatal("timed out waiting for a background action")
 }
 
 // setClock sets the programme package's clock until the test ends.
@@ -448,9 +301,6 @@ func setClock(t *testing.T, at time.Time) {
 	t.Cleanup(func() { programme.Now = old })
 }
 
-func (m *recordingMail) SendNotice(to, subject, body string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.notes = append(m.notes, sentNotice{to, subject, body})
-	return nil
-}
+// requestIDMeta matches the "reference <id>" an error page shows, which differs
+// between two otherwise identical responses.
+var requestIDMeta = regexp.MustCompile(`\(reference [0-9a-f]+\)`)

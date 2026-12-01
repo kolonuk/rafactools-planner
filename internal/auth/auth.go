@@ -21,7 +21,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net/mail"
 	"regexp"
 	"strings"
 	"sync"
@@ -31,31 +30,27 @@ import (
 )
 
 var (
-	ErrEmailDomainNotAllowed = errors.New("email must be a RAFAC email address")
-	ErrSetupClosed           = errors.New("setup is already done: ask an owner to invite you")
+	ErrUsernameInvalid       = errors.New("username must be 3 to 40 characters: letters, digits and . _ - @ +")
+	ErrSetupClosed           = errors.New("setup is already done: ask a member of your squadron to add you")
 	ErrSquadronNumberInvalid = errors.New("squadron number must be digits only, up to 8 of them")
-	ErrEmailTaken            = errors.New("an account with that email already exists")
-	ErrInvalidCredentials    = errors.New("invalid email or password")
-	ErrEmailNotVerified      = errors.New("email address has not been verified yet")
-	ErrTokenInvalid          = errors.New("verification link is invalid or has expired")
-	ErrInviteInvalid         = errors.New("invite link is invalid, expired, or already used")
-	ErrAccountInactive       = errors.New("this account is inactive: ask an owner of your squadron to make it active again")
-	ErrTempPasswordExpired   = errors.New("that temporary password has expired: use \"Forgot your password?\", or ask an owner to send a new one")
+	ErrEmailTaken            = errors.New("that username is already taken")
+	ErrInvalidCredentials    = errors.New("invalid username or password")
+	ErrAccountInactive       = errors.New("this account is inactive: ask a member of your squadron to make it active again")
+	ErrTempPasswordExpired   = errors.New("that temporary password has expired: ask a member of your squadron for a new one")
 )
 
 // squadronNumberPattern is what a squadron number may look like.
 var squadronNumberPattern = regexp.MustCompile(`^\d{1,8}$`)
 
-// emailOnDomain reports whether email is a single address on domain.
-func emailOnDomain(email, domain string) bool {
-	email = strings.ToLower(strings.TrimSpace(email))
-	domain = strings.ToLower(strings.TrimSpace(domain))
-	at := strings.LastIndex(email, "@")
-	if at < 1 || domain == "" || email[at+1:] != domain {
-		return false
+var usernamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._@+-]{2,39}$`)
+
+// CleanUsername lowercases and checks a username.
+func CleanUsername(raw string) (string, error) {
+	u := strings.ToLower(strings.TrimSpace(raw))
+	if !usernamePattern.MatchString(u) {
+		return "", ErrUsernameInvalid
 	}
-	addr, err := mail.ParseAddress(email)
-	return err == nil && addr.Address == email
+	return u, nil
 }
 
 type User struct {
@@ -82,40 +77,23 @@ type User struct {
 	ViewedSquadronName string
 }
 
-func (u User) Verified() bool { return u.EmailVerifiedAt.Valid }
-
 // CanEdit is false only for a master admin who is looking at a squadron.
 func (u User) CanEdit() bool { return u.Role != "viewer" }
 
-type Invite struct {
-	Token      string
-	SquadronID int64
-	Email      string
-	Role       string
-	ExpiresAt  time.Time
-	SentAt     time.Time // when it was last emailed
-	Accepted   bool
-}
-
 type Service struct {
-	db                    *sql.DB
-	sessionKey            []byte
-	secure                bool
-	skipEmailVerification bool
-	totp                  totpGuard // wrong-code counter for two-step sign-in
+	db         *sql.DB
+	sessionKey []byte
+	secure     bool
+	totp       totpGuard // wrong-code counter for two-step sign-in
 }
 
-func NewService(db *sql.DB, sessionKey string, cookieSecure bool, skipEmailVerification bool) *Service {
+func NewService(db *sql.DB, sessionKey string, cookieSecure bool) *Service {
 	return &Service{
 		db: db, sessionKey: []byte(sessionKey), secure: cookieSecure,
-		skipEmailVerification: skipEmailVerification,
 	}
 }
 
 func (s *Service) CookieSecure() bool { return s.secure }
-
-// RAFACDomain is the email domain the first account must use.
-const RAFACDomain = "rafac.mod.gov.uk"
 
 // SetupOpen reports whether the site still has no squadron, which is the only
 // time CreateFirstAccount works. The hidden master-admin squadron does not count.
@@ -128,26 +106,25 @@ func (s *Service) SetupOpen() (bool, error) {
 }
 
 // CreateFirstAccount creates the site's one squadron and its first user (role
-// "owner"). It works only while SetupOpen is true and only for an email on the
-// RAFAC domain. number is the squadron number and squadronName its free-text
+// "owner"). It works only while SetupOpen is true. number is the squadron number and squadronName its free-text
 // display name, e.g. "2491 (Lyneham) Squadron".
-func (s *Service) CreateFirstAccount(email, password, number, squadronName string) (userID int64, token string, err error) {
-	return s.createOwner(email, password, number, squadronName, true)
+func (s *Service) CreateFirstAccount(username, password, number, squadronName string) (userID int64, err error) {
+	return s.createOwner(username, password, number, squadronName, true)
 }
 
 // createOwner does the work of CreateFirstAccount. onlyFirst is false only in
 // tests, which need several squadrons to check that they stay apart.
-func (s *Service) createOwner(email, password, number, squadronName string, onlyFirst bool) (userID int64, token string, err error) {
-	email = strings.ToLower(strings.TrimSpace(email))
-	if !emailOnDomain(email, RAFACDomain) {
-		return 0, "", ErrEmailDomainNotAllowed
+func (s *Service) createOwner(username, password, number, squadronName string, onlyFirst bool) (userID int64, err error) {
+	email, err := CleanUsername(username)
+	if err != nil {
+		return 0, err
 	}
 	number = strings.TrimSpace(number)
 	if !squadronNumberPattern.MatchString(number) {
-		return 0, "", ErrSquadronNumberInvalid
+		return 0, ErrSquadronNumberInvalid
 	}
 	if err := checkPassword(password); err != nil {
-		return 0, "", err
+		return 0, err
 	}
 	squadronName = strings.TrimSpace(squadronName)
 	if squadronName == "" {
@@ -156,12 +133,12 @@ func (s *Service) createOwner(email, password, number, squadronName string, only
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), HashCost)
 	if err != nil {
-		return 0, "", fmt.Errorf("hash password: %w", err)
+		return 0, fmt.Errorf("hash password: %w", err)
 	}
 
 	tx, err := s.db.Begin()
 	if err != nil {
-		return 0, "", err
+		return 0, err
 	}
 	defer tx.Rollback()
 
@@ -178,27 +155,55 @@ func (s *Service) createOwner(email, password, number, squadronName string, only
 	res, err := tx.Exec(insert, args...)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
-			return 0, "", ErrSetupClosed
+			return 0, ErrSetupClosed
 		}
-		return 0, "", fmt.Errorf("insert squadron: %w", err)
+		return 0, fmt.Errorf("insert squadron: %w", err)
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return 0, "", ErrSetupClosed
+		return 0, ErrSetupClosed
 	}
 	squadronID, err := res.LastInsertId()
 	if err != nil {
-		return 0, "", err
+		return 0, err
 	}
 
-	// SkipEmailVerification (dev only — see config.Config) marks the owner
-	// verified immediately instead of going through the token+email dance,
-	// so setting up needs nothing but this form. Never set outside
-	// dev: it removes the one check that the setup email is real.
-	userInsert := `INSERT INTO users (squadron_id, email, password_hash, role) VALUES (?, ?, ?, 'owner')`
-	if s.skipEmailVerification {
-		userInsert = `INSERT INTO users (squadron_id, email, password_hash, role, email_verified_at) VALUES (?, ?, ?, 'owner', CURRENT_TIMESTAMP)`
+	res, err = tx.Exec(`INSERT INTO users (squadron_id, email, password_hash, role, email_verified_at) VALUES (?, ?, ?, 'owner', CURRENT_TIMESTAMP)`, squadronID, email, string(hash))
+	if err != nil {
+		if strings.Contains(err.Error(), "UNIQUE") {
+			return 0, ErrEmailTaken
+		}
+		return 0, fmt.Errorf("insert user: %w", err)
 	}
-	res, err = tx.Exec(userInsert, squadronID, email, string(hash))
+	userID, err = res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return userID, nil
+}
+
+// AddMember creates a member of the squadron with a temporary password. The
+// caller shows the password to whoever is adding the member, once; it is never
+// stored in the clear. The member must choose their own password at first
+// sign-in.
+func (s *Service) AddMember(squadronID int64, username string) (userID int64, plain string, err error) {
+	u, err := CleanUsername(username)
+	if err != nil {
+		return 0, "", err
+	}
+	plain, err = newTempPlain()
+	if err != nil {
+		return 0, "", err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(plain), HashCost)
+	if err != nil {
+		return 0, "", fmt.Errorf("hash password: %w", err)
+	}
+	res, err := s.db.Exec(`INSERT INTO users (squadron_id, email, password_hash, role, email_verified_at, must_change_password, temp_password_expires_at)
+		VALUES (?, ?, ?, 'owner', CURRENT_TIMESTAMP, 1, ?)`, squadronID, u, string(hash), time.Now().Add(TempPasswordTTL))
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {
 			return 0, "", ErrEmailTaken
@@ -206,218 +211,9 @@ func (s *Service) createOwner(email, password, number, squadronName string, only
 		return 0, "", fmt.Errorf("insert user: %w", err)
 	}
 	userID, err = res.LastInsertId()
-	if err != nil {
-		return 0, "", err
-	}
-
-	if !s.skipEmailVerification {
-		token, err = randomToken()
-		if err != nil {
-			return 0, "", err
-		}
-		if _, err := tx.Exec(`INSERT INTO email_verifications (token, user_id, expires_at) VALUES (?, ?, ?)`,
-			token, userID, time.Now().Add(24*time.Hour)); err != nil {
-			return 0, "", fmt.Errorf("insert verification token: %w", err)
-		}
-	}
-
-	if err := tx.Commit(); err != nil {
-		return 0, "", err
-	}
-	return userID, token, nil
+	return userID, plain, err
 }
 
-// VerifyEmail consumes a verification token and marks the owning user as
-// verified. Tokens are single-use and expire after 24h.
-func (s *Service) VerifyEmail(token string) error {
-	var userID int64
-	var expiresAt time.Time
-	err := s.db.QueryRow(`SELECT user_id, expires_at FROM email_verifications WHERE token = ?`, token).
-		Scan(&userID, &expiresAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrTokenInvalid
-	} else if err != nil {
-		return fmt.Errorf("lookup token: %w", err)
-	}
-	if time.Now().After(expiresAt) {
-		return ErrTokenInvalid
-	}
-
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	if _, err := tx.Exec(`UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ?`, userID); err != nil {
-		return fmt.Errorf("mark verified: %w", err)
-	}
-	if _, err := tx.Exec(`DELETE FROM email_verifications WHERE token = ?`, token); err != nil {
-		return fmt.Errorf("consume token: %w", err)
-	}
-	return tx.Commit()
-}
-
-const inviteTTL = 7 * 24 * time.Hour
-
-// CreateInvite lets any existing member invite an arbitrary email address
-// into their squadron. Everyone in a squadron has the same access.
-func (s *Service) CreateInvite(squadronID, invitedBy int64, email string) (token string, err error) {
-	email = strings.ToLower(strings.TrimSpace(email))
-	if addr, perr := mail.ParseAddress(email); perr != nil || addr.Address != email {
-		return "", errors.New("invalid email address")
-	}
-	token, err = randomToken()
-	if err != nil {
-		return "", err
-	}
-	_, err = s.db.Exec(`INSERT INTO invites (token, squadron_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		token, squadronID, email, "owner", invitedBy, time.Now().Add(inviteTTL))
-	if err != nil {
-		return "", fmt.Errorf("insert invite: %w", err)
-	}
-	return token, nil
-}
-
-func (s *Service) GetInvite(token string) (*Invite, error) {
-	var inv Invite
-	var accepted sql.NullTime
-	err := s.db.QueryRow(`SELECT token, squadron_id, email, role, expires_at, accepted_at FROM invites WHERE token = ?`, token).
-		Scan(&inv.Token, &inv.SquadronID, &inv.Email, &inv.Role, &inv.ExpiresAt, &accepted)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrInviteInvalid
-	} else if err != nil {
-		return nil, fmt.Errorf("lookup invite: %w", err)
-	}
-	inv.Accepted = accepted.Valid
-	if inv.Accepted || time.Now().After(inv.ExpiresAt) {
-		return nil, ErrInviteInvalid
-	}
-	return &inv, nil
-}
-
-// AcceptInvite creates the invited user, already verified, and consumes the
-// invite. The account is tied to the invite's squadron and role.
-func (s *Service) AcceptInvite(token, password string) (userID int64, squadronID int64, err error) {
-	inv, err := s.GetInvite(token)
-	if err != nil {
-		return 0, 0, err
-	}
-	if err := checkPassword(password); err != nil {
-		return 0, 0, err
-	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), HashCost)
-	if err != nil {
-		return 0, 0, fmt.Errorf("hash password: %w", err)
-	}
-
-	tx, err := s.db.Begin()
-	if err != nil {
-		return 0, 0, err
-	}
-	defer tx.Rollback()
-
-	res, err := tx.Exec(`INSERT INTO users (squadron_id, email, password_hash, role, email_verified_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)`,
-		inv.SquadronID, inv.Email, string(hash), inv.Role)
-	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE") {
-			return 0, 0, ErrEmailTaken
-		}
-		return 0, 0, fmt.Errorf("insert invited user: %w", err)
-	}
-	userID, err = res.LastInsertId()
-	if err != nil {
-		return 0, 0, err
-	}
-
-	if _, err := tx.Exec(`UPDATE invites SET accepted_at = CURRENT_TIMESTAMP WHERE token = ?`, token); err != nil {
-		return 0, 0, fmt.Errorf("mark invite accepted: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return 0, 0, err
-	}
-	return userID, inv.SquadronID, nil
-}
-
-// PendingInvites lists unaccepted, unexpired invites for a squadron's admin UI.
-func (s *Service) PendingInvites(squadronID int64) ([]Invite, error) {
-	rows, err := s.db.Query(`
-		SELECT token, squadron_id, email, role, expires_at, sent_at, created_at FROM invites
-		WHERE squadron_id = ? AND accepted_at IS NULL AND expires_at > CURRENT_TIMESTAMP
-		ORDER BY created_at DESC`, squadronID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var out []Invite
-	for rows.Next() {
-		var inv Invite
-		var sent sql.NullTime
-		var created time.Time
-		if err := rows.Scan(&inv.Token, &inv.SquadronID, &inv.Email, &inv.Role, &inv.ExpiresAt, &sent, &created); err != nil {
-			return nil, err
-		}
-		inv.SentAt = created
-		if sent.Valid {
-			inv.SentAt = sent.Time
-		}
-		out = append(out, inv)
-	}
-	return out, rows.Err()
-}
-
-// ErrInviteTooSoon is returned when an invitation is sent again too soon after the last time.
-var ErrInviteTooSoon = errors.New("that invitation was sent a few minutes ago: wait a little before sending it again")
-
-// resendWait is how long must pass before an invitation can be sent again.
-const resendWait = 10 * time.Minute
-
-// ResendInvite starts a pending invitation of the squadron afresh: the same link, a new seven
-// days, and a new "sent" time. It returns the invite for the caller to email.
-func (s *Service) ResendInvite(squadronID int64, token string) (*Invite, error) {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	var inv Invite
-	var sent sql.NullTime
-	var created time.Time
-	err = tx.QueryRow(`SELECT token, squadron_id, email, role, sent_at, created_at FROM invites
-		WHERE token = ? AND squadron_id = ? AND accepted_at IS NULL`, token, squadronID).
-		Scan(&inv.Token, &inv.SquadronID, &inv.Email, &inv.Role, &sent, &created)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrInviteInvalid
-	} else if err != nil {
-		return nil, err
-	}
-	last := created
-	if sent.Valid {
-		last = sent.Time
-	}
-	if time.Since(last) < resendWait {
-		return nil, ErrInviteTooSoon
-	}
-	now := time.Now().UTC()
-	inv.ExpiresAt, inv.SentAt = now.Add(inviteTTL), now
-	if _, err := tx.Exec(`UPDATE invites SET sent_at = ?, expires_at = ? WHERE token = ?`, now, inv.ExpiresAt, token); err != nil {
-		return nil, err
-	}
-	return &inv, tx.Commit()
-}
-
-// RevokeInvite deletes a pending invite, scoped to the squadron so one
-// squadron can't revoke another's.
-func (s *Service) RevokeInvite(squadronID int64, token string) error {
-	_, err := s.db.Exec(`DELETE FROM invites WHERE token = ? AND squadron_id = ?`, token, squadronID)
-	return err
-}
-
-// ListMembers returns every user belonging to a squadron, for the squadron
-// settings page.
 func (s *Service) ListMembers(squadronID int64) ([]User, error) {
 	rows, err := s.db.Query(`SELECT id, squadron_id, email, display_name, role, email_verified_at, active FROM users WHERE squadron_id = ? ORDER BY role, email`, squadronID)
 	if err != nil {
@@ -488,14 +284,11 @@ func (s *Service) RemoveMember(squadronID, targetUserID int64) error {
 	}
 
 	// Rows that point at this user without a cascade would make the delete
-	// fail (programmes.created_by, invites.invited_by), so clear them first:
-	// the programmes stay, just without a creator, and invites this person
+	// fail (programmes.created_by), so clear them first:
+	// the programmes stay, just without a creator, and
 	// sent are withdrawn.
 	if _, err := tx.Exec(`UPDATE programmes SET created_by = NULL WHERE created_by = ?`, targetUserID); err != nil {
 		return fmt.Errorf("detach programmes: %w", err)
-	}
-	if _, err := tx.Exec(`DELETE FROM invites WHERE invited_by = ?`, targetUserID); err != nil {
-		return fmt.Errorf("withdraw invites: %w", err)
 	}
 	res, err := tx.Exec(`DELETE FROM users WHERE id = ? AND squadron_id = ?`, targetUserID, squadronID)
 	if err != nil {
@@ -508,8 +301,8 @@ func (s *Service) RemoveMember(squadronID, targetUserID int64) error {
 }
 
 // Authenticate checks email+password and requires a verified address.
-func (s *Service) Authenticate(email, password string) (*User, error) {
-	email = strings.ToLower(strings.TrimSpace(email))
+func (s *Service) Authenticate(username, password string) (*User, error) {
+	email := strings.ToLower(strings.TrimSpace(username))
 	var u User
 	var hash string
 	var tempExpires sql.NullTime
@@ -533,9 +326,6 @@ func (s *Service) Authenticate(email, password string) (*User, error) {
 	}
 	if u.MustChangePassword && tempExpires.Valid && time.Now().After(tempExpires.Time) {
 		return nil, ErrTempPasswordExpired
-	}
-	if !u.Verified() {
-		return nil, ErrEmailNotVerified
 	}
 	return &u, nil
 }

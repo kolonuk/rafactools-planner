@@ -25,7 +25,7 @@ func TestEnsureMasterAdminCreatesAndKeepsInStep(t *testing.T) {
 		t.Fatalf("create: %q, %v", msg, err)
 	}
 	u, err := s.Authenticate(masterEmail, masterPW)
-	if err != nil || !u.Verified() {
+	if err != nil {
 		t.Fatalf("master cannot sign in: %v", err)
 	}
 	var home string
@@ -121,7 +121,7 @@ func TestEnsureMasterAdminRefusals(t *testing.T) {
 		"short password":       {masterEmail, "only10char"},
 		"password over 72":     {masterEmail, strings.Repeat("a", 73)},
 		"empty password":       {masterEmail, ""},
-		"not an email":         {"nope", masterPW},
+		"not a username":       {"no", masterPW},
 		"display-name email":   {"Admin <admin@example.org>", masterPW},
 		"an ordinary member":   {ordinary, masterPW},
 		"ordinary, other case": {strings.ToUpper(ordinary), masterPW},
@@ -155,13 +155,12 @@ func TestNobodyBecomesMasterAdminThroughNormalFlows(t *testing.T) {
 	_, ownerID := claimVerified(t, s, "71")
 	var sq int64
 	d.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sq)
-	tok, _ := s.CreateInvite(sq, ownerID, "new@example.org")
-	s.AcceptInvite(tok, goodPW)
+	s.addMember(sq, ownerID, "new.member", goodPW)
 	if masterCount(t, s) != 0 {
 		t.Error("claim or invite produced a master admin")
 	}
 	// the hidden home squadron cannot be claimed or collide with a real number
-	if _, _, err := s.ClaimSquadron("oc.master@"+testDomain, goodPW, ""); err == nil {
+	if _, err := s.ClaimSquadron("oc.master@"+testDomain, goodPW, ""); err == nil {
 		t.Error("a squadron called 'master' could be claimed")
 	}
 }

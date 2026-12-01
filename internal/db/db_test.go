@@ -14,7 +14,7 @@ func TestOpenAppliesMigrations(t *testing.T) {
 	}
 	defer database.Close()
 
-	for _, table := range []string{"squadrons", "users", "programmes", "programme_days", "programme_rows", "invites"} {
+	for _, table := range []string{"squadrons", "users", "programmes", "programme_days", "programme_rows", "join_links"} {
 		var name string
 		err := database.QueryRow(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, table).Scan(&name)
 		if err != nil {

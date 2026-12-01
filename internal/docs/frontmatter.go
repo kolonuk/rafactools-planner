@@ -14,11 +14,7 @@ import (
 //	title: Inviting people
 //	order: 20
 //	summary: One line for the page list.
-//	since: 1.0
 //	audience: user
-//	changed:
-//	  - next: What changed.
-//	  - 1.42: An earlier change.
 //	---
 func parsePage(slug, raw string) (*Page, error) {
 	raw = strings.ReplaceAll(raw, "\r\n", "\n")
@@ -34,29 +30,10 @@ func parsePage(slug, raw string) (*Page, error) {
 
 	p := &Page{Slug: slug, Source: strings.TrimLeft(body, "\n")}
 	seen := map[string]bool{}
-	inChanged := false
 	for i, line := range strings.Split(fm, "\n") {
 		lineNo := i + 2
 		if strings.TrimSpace(line) == "" {
 			return nil, fmt.Errorf("front matter line %d: blank lines are not allowed", lineNo)
-		}
-		if strings.HasPrefix(line, "  - ") {
-			if !inChanged {
-				return nil, fmt.Errorf("front matter line %d: list item outside 'changed:'", lineNo)
-			}
-			ver, note, ok := strings.Cut(strings.TrimPrefix(line, "  - "), ": ")
-			ver, note = strings.TrimSpace(ver), strings.TrimSpace(note)
-			if !ok || note == "" {
-				return nil, fmt.Errorf("front matter line %d: change must look like '  - <version>: <note>'", lineNo)
-			}
-			if !versionRe.MatchString(ver) {
-				return nil, fmt.Errorf("front matter line %d: %q is not a version (next or 1.<number>)", lineNo, ver)
-			}
-			if n := len(p.Changed); n > 0 && CompareVersions(p.Changed[n-1].Version, ver) < 0 {
-				return nil, fmt.Errorf("front matter line %d: changes must be newest first", lineNo)
-			}
-			p.Changed = append(p.Changed, Change{Version: ver, Note: note})
-			continue
 		}
 		if strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
 			return nil, fmt.Errorf("front matter line %d: unexpected indentation", lineNo)
@@ -70,7 +47,6 @@ func parsePage(slug, raw string) (*Page, error) {
 			return nil, fmt.Errorf("front matter: %q appears twice", key)
 		}
 		seen[key] = true
-		inChanged = false
 		switch key {
 		case "title":
 			p.Title = val
@@ -82,11 +58,6 @@ func parsePage(slug, raw string) (*Page, error) {
 				return nil, fmt.Errorf("front matter: order must be a non-negative number")
 			}
 			p.Order = n
-		case "since":
-			if !versionRe.MatchString(val) {
-				return nil, fmt.Errorf("front matter: since %q is not a version (next or 1.<number>)", val)
-			}
-			p.Since = val
 		case "audience":
 			switch a := Audience(val); a {
 			case AudienceUser, AudienceAdmin, AudienceDev:
@@ -94,16 +65,11 @@ func parsePage(slug, raw string) (*Page, error) {
 			default:
 				return nil, fmt.Errorf("front matter: audience %q must be user, admin or dev", val)
 			}
-		case "changed":
-			if val != "" {
-				return nil, fmt.Errorf("front matter line %d: 'changed:' takes a list on the following lines", lineNo)
-			}
-			inChanged = true
 		default:
 			return nil, fmt.Errorf("front matter: unknown key %q", key)
 		}
 	}
-	for _, req := range []string{"title", "order", "summary", "since"} {
+	for _, req := range []string{"title", "order", "summary"} {
 		if !seen[req] {
 			return nil, fmt.Errorf("front matter: %q is required", req)
 		}

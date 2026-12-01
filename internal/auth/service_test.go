@@ -17,48 +17,24 @@ const (
 	goodPW     = "twelve-chars!"
 )
 
-func newService(t *testing.T, skipVerify bool) (*Service, *sql.DB) {
+func newService(t *testing.T, _ bool) (*Service, *sql.DB) {
 	t.Helper()
 	d, err := db.Open(filepath.Join(t.TempDir(), "auth.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	return NewService(d, "unit-test-session-key-0123456789abcdef", false, skipVerify), d
+	return NewService(d, "unit-test-session-key-0123456789abcdef", false), d
 }
 
 func claimVerified(t *testing.T, s *Service, number string) (email string, userID int64) {
 	t.Helper()
 	email = "oc." + number + "@" + testDomain
-	id, tok, err := s.ClaimSquadron(email, goodPW, "")
+	id, err := s.ClaimSquadron(email, goodPW, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.VerifyEmail(tok); err != nil {
-		t.Fatal(err)
-	}
 	return email, id
-}
-
-func TestEmailOnDomain(t *testing.T) {
-	for _, tc := range []struct {
-		in string
-		ok bool
-	}{
-		{"  Any.Name@RAFAC.MOD.GOV.UK  ", true}, // trimmed + case-folded
-		{"oc.12@rafac.mod.gov.uk", true},
-		{"oc.12@rafac.mod.gov.uk.evil.com", false}, // suffix attack
-		{"oc.12@evil.com@rafac.mod.gov.uk", false}, // last @ wins, local part has @
-		{"oc.12\n@rafac.mod.gov.uk", false},        // newline in local part
-		{"oc.12\r\nBcc:x@rafac.mod.gov.uk", false}, // header injection shape
-		{"someone@gmail.com", false},
-		{"@rafac.mod.gov.uk", false},
-		{"", false},
-	} {
-		if got := emailOnDomain(tc.in, testDomain); got != tc.ok {
-			t.Errorf("emailOnDomain(%q) = %v, want %v", tc.in, got, tc.ok)
-		}
-	}
 }
 
 func TestCreateFirstAccount(t *testing.T) {
@@ -66,24 +42,26 @@ func TestCreateFirstAccount(t *testing.T) {
 	if open, err := s.SetupOpen(); err != nil || !open {
 		t.Fatalf("SetupOpen on an empty site = %v, %v; want true", open, err)
 	}
-	if _, _, err := s.CreateFirstAccount("someone@gmail.com", goodPW, "1234", ""); err != ErrEmailDomainNotAllowed {
-		t.Errorf("non-RAFAC address: err = %v, want ErrEmailDomainNotAllowed", err)
+	for _, bad := range []string{"", "ab", "has space", "UPPER NOT ok", "a/b", strings.Repeat("x", 41)} {
+		if _, err := s.CreateFirstAccount(bad, goodPW, "1234", ""); err != ErrUsernameInvalid {
+			t.Errorf("username %q: err = %v, want ErrUsernameInvalid", bad, err)
+		}
 	}
 	for _, bad := range []string{"", "12a", "123456789", "-1"} {
-		if _, _, err := s.CreateFirstAccount("a.b@"+testDomain, goodPW, bad, ""); err != ErrSquadronNumberInvalid {
+		if _, err := s.CreateFirstAccount("a.b@"+testDomain, goodPW, bad, ""); err != ErrSquadronNumberInvalid {
 			t.Errorf("number %q: err = %v, want ErrSquadronNumberInvalid", bad, err)
 		}
 	}
 	if rowCount(t, d, "squadrons") != 0 {
 		t.Fatal("a refused setup left a squadron behind")
 	}
-	if _, _, err := s.CreateFirstAccount("a.b@"+testDomain, goodPW, "1234", "Test Sqn"); err != nil {
+	if _, err := s.CreateFirstAccount("a.b@"+testDomain, goodPW, "1234", "Test Sqn"); err != nil {
 		t.Fatalf("first account: %v", err)
 	}
 	if open, _ := s.SetupOpen(); open {
 		t.Error("SetupOpen is still true after the squadron was created")
 	}
-	if _, _, err := s.CreateFirstAccount("c.d@"+testDomain, goodPW, "4321", ""); err != ErrSetupClosed {
+	if _, err := s.CreateFirstAccount("c.d@"+testDomain, goodPW, "4321", ""); err != ErrSetupClosed {
 		t.Errorf("second setup: err = %v, want ErrSetupClosed", err)
 	}
 	if n := rowCount(t, d, "squadrons"); n != 1 {
@@ -95,10 +73,10 @@ func TestClaimSquadron(t *testing.T) {
 	s, d := newService(t, false)
 
 	t.Run("password length boundary", func(t *testing.T) {
-		if _, _, err := s.ClaimSquadron("oc.1@"+testDomain, strings.Repeat("a", 11), ""); err == nil {
+		if _, err := s.ClaimSquadron("oc.1@"+testDomain, strings.Repeat("a", 11), ""); err == nil {
 			t.Error("11-char password accepted")
 		}
-		if _, _, err := s.ClaimSquadron("oc.1@"+testDomain, strings.Repeat("a", 12), ""); err != nil {
+		if _, err := s.ClaimSquadron("oc.1@"+testDomain, strings.Repeat("a", 12), ""); err != nil {
 			t.Errorf("12-char password rejected: %v", err)
 		}
 	})
@@ -120,7 +98,7 @@ func TestClaimSquadron(t *testing.T) {
 	})
 
 	t.Run("duplicate squadron", func(t *testing.T) {
-		if _, _, err := s.ClaimSquadron("snco.1@"+testDomain, goodPW, ""); err != ErrSetupClosed {
+		if _, err := s.ClaimSquadron("snco.1@"+testDomain, goodPW, ""); err != ErrSetupClosed {
 			t.Errorf("err = %v, want ErrSetupClosed", err)
 		}
 	})
@@ -132,12 +110,11 @@ func TestClaimSquadron(t *testing.T) {
 		// (email taken) and must roll the squadron back.
 		var sqID, ownerID int64
 		d.QueryRow(`SELECT squadron_id, id FROM users WHERE email = 'oc.1@' || ?`, testDomain).Scan(&sqID, &ownerID)
-		tok, _ := s.CreateInvite(sqID, ownerID, "oc.61@"+testDomain)
-		if _, _, err := s.AcceptInvite(tok, goodPW); err != nil {
+		if _, err := s.addMember(sqID, ownerID, "oc.61@"+testDomain, goodPW); err != nil {
 			t.Fatal(err)
 		}
 		before := rowCount(t, d, "squadrons")
-		if _, _, err := s.ClaimSquadron("oc.61@"+testDomain, goodPW, ""); err != ErrEmailTaken {
+		if _, err := s.ClaimSquadron("oc.61@"+testDomain, goodPW, ""); err != ErrEmailTaken {
 			t.Fatalf("err = %v, want ErrEmailTaken", err)
 		}
 		if after := rowCount(t, d, "squadrons"); after != before {
@@ -164,7 +141,7 @@ func TestCreateFirstAccountIsRaceSafe(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			_, _, err := s.CreateFirstAccount(fmt.Sprintf("person.%d@%s", i, testDomain), goodPW, fmt.Sprintf("%d", 70+i), "")
+			_, err := s.CreateFirstAccount(fmt.Sprintf("person.%d@%s", i, testDomain), goodPW, fmt.Sprintf("%d", 70+i), "")
 			results <- err
 		}(i)
 	}
@@ -181,46 +158,6 @@ func TestCreateFirstAccountIsRaceSafe(t *testing.T) {
 	if wins != 1 || rowCount(t, d, "squadrons") != 1 {
 		t.Fatalf("wins=%d squadrons=%d, want 1/1", wins, rowCount(t, d, "squadrons"))
 	}
-}
-
-func TestEmailVerification(t *testing.T) {
-	s, d := newService(t, false)
-	email := "oc.10@" + testDomain
-	_, tok, err := s.ClaimSquadron(email, goodPW, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(tok) != 64 {
-		t.Errorf("token length %d, want 64 hex chars (256 bits)", len(tok))
-	}
-
-	if _, err := s.Authenticate(email, goodPW); err != ErrEmailNotVerified {
-		t.Fatalf("unverified login: %v, want ErrEmailNotVerified", err)
-	}
-	if err := s.VerifyEmail("nope"); err != ErrTokenInvalid {
-		t.Errorf("bogus token: %v", err)
-	}
-	if err := s.VerifyEmail(tok); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.VerifyEmail(tok); err != ErrTokenInvalid {
-		t.Errorf("token reused: %v", err)
-	}
-	if _, err := s.Authenticate(email, goodPW); err != nil {
-		t.Errorf("verified login: %v", err)
-	}
-
-	t.Run("expired token", func(t *testing.T) {
-		email := "oc.11@" + testDomain
-		_, tok, _ := s.ClaimSquadron(email, goodPW, "")
-		d.Exec(`UPDATE email_verifications SET expires_at = ? WHERE token = ?`, time.Now().Add(-time.Second), tok)
-		if err := s.VerifyEmail(tok); err != ErrTokenInvalid {
-			t.Errorf("expired token: %v", err)
-		}
-		if _, err := s.Authenticate(email, goodPW); err != ErrEmailNotVerified {
-			t.Errorf("user verified by an expired token: %v", err)
-		}
-	})
 }
 
 func TestAuthenticate(t *testing.T) {
@@ -343,101 +280,10 @@ func TestCSRFTokens(t *testing.T) {
 		}
 	}
 	// Different server key => different token (rotating SESSION_KEY invalidates forms).
-	other := NewService(nil, "a-completely-different-key-0123456789", false, false)
+	other := NewService(nil, "a-completely-different-key-0123456789", false)
 	if other.CSRFToken("session-a") == a {
 		t.Error("token independent of server key")
 	}
-}
-
-func TestInvites(t *testing.T) {
-	s, d := newService(t, false)
-	ownerEmail, ownerID := claimVerified(t, s, "40")
-	var sqID int64
-	d.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sqID)
-	_ = ownerEmail
-
-	tok, err := s.CreateInvite(sqID, ownerID, "  Friend@Example.ORG ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	inv, err := s.GetInvite(tok)
-	if err != nil || inv.Email != "friend@example.org" || inv.Role != "owner" || inv.SquadronID != sqID {
-		t.Fatalf("GetInvite = %+v, %v", inv, err)
-	}
-
-	pend, _ := s.PendingInvites(sqID)
-	if len(pend) != 1 {
-		t.Fatalf("pending = %d", len(pend))
-	}
-	if other, _ := s.PendingInvites(sqID + 1); len(other) != 0 {
-		t.Error("pending invites leak across squadrons")
-	}
-
-	uid, gotSq, err := s.AcceptInvite(tok, goodPW)
-	if err != nil || gotSq != sqID {
-		t.Fatalf("AcceptInvite = %d,%d,%v", uid, gotSq, err)
-	}
-	u, err := s.Authenticate("friend@example.org", goodPW)
-	if err != nil || u.Role != "owner" || u.SquadronID != sqID || !u.Verified() {
-		t.Fatalf("invited user = %+v, %v", u, err)
-	}
-	if _, _, err := s.AcceptInvite(tok, goodPW); err != ErrInviteInvalid {
-		t.Errorf("second accept: %v", err)
-	}
-
-	members, _ := s.ListMembers(sqID)
-	if len(members) != 2 {
-		t.Errorf("members = %d", len(members))
-	}
-
-	t.Run("weak password does not consume the invite", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "weak@example.org")
-		if _, _, err := s.AcceptInvite(tk, "short"); err == nil {
-			t.Fatal("short password accepted")
-		}
-		if _, err := s.GetInvite(tk); err != nil {
-			t.Errorf("invite consumed by a failed accept: %v", err)
-		}
-	})
-
-	t.Run("existing email cannot be re-registered via invite", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "friend@example.org")
-		if _, _, err := s.AcceptInvite(tk, goodPW); err != ErrEmailTaken {
-			t.Errorf("err = %v, want ErrEmailTaken (no account takeover / role escalation)", err)
-		}
-		u, _ := s.Authenticate("friend@example.org", goodPW)
-		if u.Role != "owner" {
-			t.Errorf("role became %q", u.Role)
-		}
-	})
-
-	t.Run("expiry", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "late@example.org")
-		d.Exec(`UPDATE invites SET expires_at = ? WHERE token = ?`, time.Now().Add(-time.Second), tk)
-		if _, err := s.GetInvite(tk); err != ErrInviteInvalid {
-			t.Errorf("expired invite: %v", err)
-		}
-	})
-
-	t.Run("revoke is scoped to the squadron", func(t *testing.T) {
-		tk, _ := s.CreateInvite(sqID, ownerID, "rev@example.org")
-		s.RevokeInvite(sqID+99, tk)
-		if _, err := s.GetInvite(tk); err != nil {
-			t.Error("revoked by the wrong squadron")
-		}
-		s.RevokeInvite(sqID, tk)
-		if _, err := s.GetInvite(tk); err != ErrInviteInvalid {
-			t.Error("not revoked")
-		}
-	})
-
-	t.Run("validation", func(t *testing.T) {
-		for _, bad := range []string{"", "nope", "a@b.c\r\nBcc: x@y.z", "Name <a@b.c>"} {
-			if _, err := s.CreateInvite(sqID, ownerID, bad); err == nil {
-				t.Errorf("CreateInvite(%q) accepted", bad)
-			}
-		}
-	})
 }
 
 func TestRandomTokensAreUnique(t *testing.T) {
@@ -461,25 +307,25 @@ func TestPasswordLengthBounds(t *testing.T) {
 	s, _ := newService(t, true)
 	// bcrypt only uses the first 72 bytes; refuse longer ones with a clear
 	// message instead of leaking "bcrypt: password length exceeds 72 bytes".
-	_, _, err := s.ClaimSquadron("oc.80@"+testDomain, strings.Repeat("a", 73), "")
+	_, err := s.ClaimSquadron("oc.80@"+testDomain, strings.Repeat("a", 73), "")
 	if err == nil || strings.Contains(err.Error(), "bcrypt") || !strings.Contains(err.Error(), "72") {
 		t.Errorf("73-byte password: %v (want a friendly message mentioning 72)", err)
 	}
-	if _, _, err := s.ClaimSquadron("oc.81@"+testDomain, strings.Repeat("a", 72), ""); err != nil {
+	if _, err := s.ClaimSquadron("oc.81@"+testDomain, strings.Repeat("a", 72), ""); err != nil {
 		t.Errorf("72-byte password rejected: %v", err)
 	}
 	// Multi-byte characters count by bytes, which is what bcrypt truncates on.
-	if _, _, err := s.ClaimSquadron("oc.82@"+testDomain, strings.Repeat("é", 37), ""); err == nil {
+	if _, err := s.ClaimSquadron("oc.82@"+testDomain, strings.Repeat("é", 37), ""); err == nil {
 		t.Error("74-byte password of 37 characters accepted")
 	}
 
 	var sqID, ownerID int64
 	s.db.QueryRow(`SELECT squadron_id, id FROM users LIMIT 1`).Scan(&sqID, &ownerID)
-	tok, _ := s.CreateInvite(sqID, ownerID, "long@example.org")
-	if _, _, err := s.AcceptInvite(tok, strings.Repeat("a", 73)); err == nil || strings.Contains(err.Error(), "bcrypt") {
-		t.Errorf("invite accept with 73 bytes: %v", err)
+	tok, _ := s.CreateJoinLink(sqID, ownerID)
+	if _, _, err := s.JoinWithLink(tok, "long.pw", strings.Repeat("a", 73)); err == nil || strings.Contains(err.Error(), "bcrypt") {
+		t.Errorf("joining with 73 bytes: %v", err)
 	}
-	if _, err := s.GetInvite(tok); err != nil {
-		t.Error("invite consumed by a rejected password")
+	if err := s.CheckJoinLink(tok); err != nil {
+		t.Error("join link used up by a rejected password")
 	}
 }

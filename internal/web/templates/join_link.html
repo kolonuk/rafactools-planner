@@ -1,0 +1,9 @@
+{{define "content"}}
+<h1>Join link</h1>
+<div class="card">
+  <p>Give this link to the person joining, or let them scan the code. It works once and for 7 days. It is shown only now.</p>
+  <p><a href="{{.Link}}" data-private>{{.Link}}</a></p>
+  <p><img src="{{.QR}}" alt="QR code for the join link" width="280" height="280"></p>
+  <p><a href="{{url "/squadron#join"}}">Back to squadron settings</a></p>
+</div>
+{{end}}

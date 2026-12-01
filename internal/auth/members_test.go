@@ -16,13 +16,13 @@ func newTestService(t *testing.T) *Service {
 		t.Fatalf("open db: %v", err)
 	}
 	t.Cleanup(func() { database.Close() })
-	return NewService(database, "test-session-key", false, true)
+	return NewService(database, "test-session-key", false)
 }
 
 func TestLastMemberCannotBeRemoved(t *testing.T) {
 	svc := newTestService(t)
 
-	ownerID, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "Test Squadron")
+	ownerID, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "Test Squadron")
 	if err != nil {
 		t.Fatalf("ClaimSquadron: %v", err)
 	}
@@ -37,13 +37,9 @@ func TestLastMemberCannotBeRemoved(t *testing.T) {
 	}
 
 	// Add a second owner: now removing/demoting the first should work.
-	token, err := svc.CreateInvite(squadronID, ownerID, "second.owner@example.com")
+	secondOwnerID, err := svc.addMember(squadronID, ownerID, "second.owner", "secondownerpassword1")
 	if err != nil {
-		t.Fatalf("CreateInvite: %v", err)
-	}
-	secondOwnerID, _, err := svc.AcceptInvite(token, "secondownerpassword1")
-	if err != nil {
-		t.Fatalf("AcceptInvite: %v", err)
+		t.Fatalf("addMember: %v", err)
 	}
 
 	if err := svc.RemoveMember(squadronID, ownerID); err != nil {
@@ -59,24 +55,20 @@ func TestLastMemberCannotBeRemoved(t *testing.T) {
 // owner?" check and the change have to be one atomic step.
 func TestLastOwnerGuardIsRaceSafe(t *testing.T) {
 	svc := newTestService(t)
-	aID, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "Test")
+	aID, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "Test")
 	if err != nil {
 		t.Fatal(err)
 	}
 	members, _ := svc.ListMembers(1)
 	sq := members[0].SquadronID
 	inviteOwner := func(email string) int64 {
-		tok, err := svc.CreateInvite(sq, aID, email)
-		if err != nil {
-			t.Fatal(err)
-		}
-		id, _, err := svc.AcceptInvite(tok, "ownerpassword2")
+		id, err := svc.addMember(sq, aID, email, "ownerpassword2")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return id
 	}
-	bID := inviteOwner("b@example.org")
+	bID := inviteOwner("b.member")
 
 	owners := func() int {
 		var n int
@@ -121,12 +113,8 @@ func restoreOwners(t *testing.T, svc *Service, sq, aID, bID int64) (int64, int64
 		survivor = bID
 	}
 	restoreCount++
-	email := fmt.Sprintf("restored%d@example.org", restoreCount)
-	tok, err := svc.CreateInvite(sq, survivor, email)
-	if err != nil {
-		t.Fatal(err)
-	}
-	other, _, err := svc.AcceptInvite(tok, "ownerpassword2")
+	email := fmt.Sprintf("restored%d", restoreCount)
+	other, err := svc.addMember(sq, survivor, email, "ownerpassword2")
 	if err != nil {
 		t.Fatal(err)
 	}

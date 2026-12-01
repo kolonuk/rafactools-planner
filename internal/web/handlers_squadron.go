@@ -33,11 +33,6 @@ func (s *server) squadronSettings(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "Could not load members.")
 		return
 	}
-	invites, err := s.Auth.PendingInvites(u.SquadronID)
-	if err != nil {
-		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "Could not load invites.")
-		return
-	}
 
 	auditEntries, err := s.Auth.ListAuditSecurity(u.SquadronID, 100)
 	if err != nil {
@@ -57,12 +52,15 @@ func (s *server) squadronSettings(w http.ResponseWriter, r *http.Request) {
 		weekdayOptions = append(weekdayOptions, map[string]any{"Value": wd.Value, "Label": wd.Label, "Checked": paradeSet[wd.Value]})
 	}
 
-	type inviteRow struct {
-		Token, Email, Role, ExpiresAt, SentAt string
+	type joinRow struct {
+		ID               int64
+		Created, Expires string
 	}
-	var inviteRows []inviteRow
-	for _, inv := range invites {
-		inviteRows = append(inviteRows, inviteRow{inv.Token, inv.Email, inv.Role, inv.ExpiresAt.Format("2006-01-02"), inv.SentAt.In(programme.Local).Format("2 Jan 15:04")})
+	var joinRows []joinRow
+	if links, err := s.Auth.PendingJoinLinks(u.SquadronID); err == nil {
+		for _, l := range links {
+			joinRows = append(joinRows, joinRow{l.ID, l.CreatedAt.In(programme.Local).Format("2 Jan 15:04"), l.ExpiresAt.In(programme.Local).Format("2 Jan 2006")})
+		}
 	}
 
 	share, err := s.Store.GetShare(u.SquadronID)
@@ -103,17 +101,15 @@ func (s *server) squadronSettings(w http.ResponseWriter, r *http.Request) {
 		suggestURL = s.suggestURL(suggest.Token)
 	}
 	region, _ := s.Store.SquadronHolidayRegion(u.SquadronID)
-	reminder, _ := s.Store.ReminderDays(u.SquadronID)
 	s.render(w, r, "squadron_settings", "Squadron settings", map[string]any{
 		"Suggest":             suggest,
 		"SuggestURL":          suggestURL,
 		"UniformRows":         uniformRows,
 		"HolidayRegion":       region,
-		"ReminderDays":        reminder,
 		"Share":               shareData,
 		"Squadron":            sq,
+		"JoinLinks":           joinRows,
 		"Members":             members,
-		"Invites":             inviteRows,
 		"SelfID":              u.ID,
 		"Audit":               auditEntries,
 		"SignIns":             signIns,
@@ -188,42 +184,6 @@ func (s *server) squadronSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, u.SquadronID, auth.AuditSquadronEdit, "")
-	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
-}
-
-func (s *server) inviteCreate(w http.ResponseWriter, r *http.Request) {
-	if !s.checkCSRF(r) {
-		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", "Form expired, try again.")
-		return
-	}
-	u := userFrom(r.Context())
-	email := r.FormValue("email")
-
-	token, err := s.Auth.CreateInvite(u.SquadronID, u.ID, email)
-	if err != nil {
-		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", err.Error())
-		return
-	}
-	sq, _ := s.Store.GetSquadron(u.SquadronID)
-	squadronName := "your squadron"
-	if sq != nil {
-		squadronName = sq.Name
-	}
-	s.audit(r, u.SquadronID, auth.AuditInviteSent, strings.TrimSpace(email))
-	if err := s.Mail.SendInvite(email, s.Cfg.BaseURL, token, squadronName, u.Email); err != nil {
-		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "Invite created, but the email failed to send.")
-		return
-	}
-	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
-}
-
-func (s *server) inviteRevoke(w http.ResponseWriter, r *http.Request) {
-	if !s.checkCSRF(r) {
-		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", "Form expired, try again.")
-		return
-	}
-	u := userFrom(r.Context())
-	_ = s.Auth.RevokeInvite(u.SquadronID, r.PathValue("token"))
 	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
 }
 
@@ -336,33 +296,6 @@ func (s *server) squadronDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, s.url("/login?deleted=1"), http.StatusSeeOther)
 }
 
-// noticeOwners emails each owner of a squadron that the site administrator
-// opened it. The caller sends at most one per hour per squadron. It runs in the
-// background and only logs failures: looking at a squadron must not wait on, or
-// fail because of, mail.
-func (s *server) noticeOwners(squadronID int64) {
-	sq, err := s.Store.GetSquadron(squadronID)
-	if err != nil {
-		return
-	}
-	members, err := s.Auth.ListMembers(squadronID)
-	if err != nil {
-		return
-	}
-	when := time.Now().UTC().Format("2 Jan 2006 15:04")
-	for _, m := range members {
-		if m.Role != "owner" {
-			continue
-		}
-		to := m.Email
-		go func() {
-			if err := s.Mail.SendMasterViewNotice(to, sq.Name, when); err != nil {
-				log.Printf("notify owner of squadron %d: %v", squadronID, err)
-			}
-		}()
-	}
-}
-
 // securityLogCSV lets an owner download the squadron's whole security log
 // (up to a year). Cells that a spreadsheet would run as a formula are made
 // harmless first.
@@ -418,10 +351,8 @@ func (s *server) memberSetActive(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
 }
 
-// memberTempPassword emails a member a temporary password. The password goes
-// to the member's own address and is never shown to the owner. It is only
-// applied once the email has been handed to the mail server, so a failed email
-// cannot lock the member out of an account with a password nobody knows.
+// memberTempPassword gives a member a new temporary password and shows it to
+// whoever asked, once. It is not stored in the clear and cannot be shown again.
 func (s *server) memberTempPassword(w http.ResponseWriter, r *http.Request) {
 	if !s.checkCSRF(r) {
 		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", "Form expired, try again.")
@@ -438,41 +369,24 @@ func (s *server) memberTempPassword(w http.ResponseWriter, r *http.Request) {
 		s.memberError(w, r, err)
 		return
 	}
-	squadronName := "your squadron"
-	if sq, err := s.Store.GetSquadron(u.SquadronID); err == nil {
-		squadronName = sq.Name
-	}
-	loginURL := strings.TrimSuffix(s.Cfg.BaseURL, "/") + "/login"
-	if err := s.Mail.SendTempPassword(tp.Email, squadronName, loginURL, tp.Plain, tp.ExpiresAt.UTC().Format("2 Jan 2006 15:04")); err != nil {
-		log.Printf("temporary password email to member %d failed: %v", memberID, err)
-		s.renderError(w, r, http.StatusBadGateway, "Squadron settings", "The email could not be sent, so nothing was changed. Check the site's email settings and try again.")
-		return
-	}
 	if err := s.Auth.ApplyTempPassword(tp); err != nil {
 		log.Printf("apply temporary password for member %d failed: %v", memberID, err)
 		s.memberError(w, r, err)
 		return
 	}
 	s.audit(r, u.SquadronID, auth.AuditTempPassword, tp.Email)
-	http.Redirect(w, r, s.url("/squadron"), http.StatusSeeOther)
+	s.render(w, r, "member_password", "Temporary password", map[string]any{
+		"Username": tp.Email, "Password": tp.Plain, "Expires": tp.ExpiresAt.UTC().Format("2 Jan 2006"),
+	})
 }
 
-// squadronPlanning saves the bank-holiday list the squadron follows and how many
-// days ahead staff are reminded about blank parade nights.
+// squadronPlanning saves the bank-holiday list the squadron follows.
 func (s *server) squadronPlanning(w http.ResponseWriter, r *http.Request) {
 	if !s.checkCSRF(r) {
 		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", "Form expired, try again.")
 		return
 	}
 	u := userFrom(r.Context())
-	days, err := strconv.Atoi(strings.TrimSpace(r.FormValue("reminder_days")))
-	if err != nil {
-		days = 0
-	}
-	if err := s.Store.SetReminderDays(u.SquadronID, days); err != nil {
-		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", errorText(err))
-		return
-	}
 	if err := s.Store.SetHolidayRegion(u.SquadronID, r.FormValue("holiday_region")); err != nil {
 		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", errorText(err))
 		return
@@ -518,36 +432,4 @@ func (s *server) uniformsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit(r, u.SquadronID, auth.AuditSquadronEdit, "uniform colours")
 	http.Redirect(w, r, s.url("/squadron#uniforms"), http.StatusSeeOther)
-}
-
-// inviteResend emails a pending invitation again, with a fresh seven days (owners only).
-func (s *server) inviteResend(w http.ResponseWriter, r *http.Request) {
-	if !s.checkCSRF(r) {
-		s.renderError(w, r, http.StatusBadRequest, "Squadron settings", "Form expired, try again.")
-		return
-	}
-	u := userFrom(r.Context())
-	inv, err := s.Auth.ResendInvite(u.SquadronID, r.PathValue("token"))
-	switch {
-	case errors.Is(err, auth.ErrInviteTooSoon):
-		s.renderError(w, r, http.StatusTooManyRequests, "Squadron settings", err.Error())
-		return
-	case errors.Is(err, auth.ErrInviteInvalid):
-		s.renderError(w, r, http.StatusNotFound, "Not found", "That invitation isn't pending any more.")
-		return
-	case err != nil:
-		log.Printf("resend invite: %v", err)
-		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "Could not send that again. Try again.")
-		return
-	}
-	squadronName := "your squadron"
-	if sq, err := s.Store.GetSquadron(u.SquadronID); err == nil {
-		squadronName = sq.Name
-	}
-	s.audit(r, u.SquadronID, auth.AuditInviteSent, "sent again: "+inv.Email)
-	if err := s.Mail.SendInvite(inv.Email, s.Cfg.BaseURL, inv.Token, squadronName, u.Email); err != nil {
-		s.renderError(w, r, http.StatusInternalServerError, "Squadron settings", "The invitation was renewed, but the email failed to send.")
-		return
-	}
-	http.Redirect(w, r, s.url("/squadron#invites"), http.StatusSeeOther)
 }

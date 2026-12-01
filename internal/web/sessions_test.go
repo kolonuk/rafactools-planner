@@ -85,7 +85,7 @@ func loginWithAgent(t *testing.T, app *testApp, email, agent string) *client {
 	t.Helper()
 	c := app.anon()
 	tok := scrapeCSRF(t, c.get("/login"))
-	req, _ := http.NewRequest("POST", c.base+"/login", strings.NewReader(url.Values{"csrf": {tok}, "email": {email}, "password": {testPassword}}.Encode()))
+	req, _ := http.NewRequest("POST", c.base+"/login", strings.NewReader(url.Values{"csrf": {tok}, "username": {email}, "password": {testPassword}}.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", agent)
 	if resp := c.do(req); resp.StatusCode != http.StatusSeeOther {

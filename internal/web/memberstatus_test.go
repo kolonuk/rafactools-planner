@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,7 +28,7 @@ func TestOwnerCanMarkAMemberInactiveAndActive(t *testing.T) {
 	id := memberID(t, app, "ed-act@example.org")
 
 	page := body(oc.get("/squadron"))
-	if !strings.Contains(page, "/squadron/members/"+id+"/active") || !strings.Contains(page, "Send temporary password") {
+	if !strings.Contains(page, "/squadron/members/"+id+"/active") || !strings.Contains(page, "New temporary password") {
 		t.Fatalf("the member row has no actions:\n%s", page)
 	}
 	if strings.Contains(page, "/squadron/members/"+memberID(t, app, owner)+"/active") {
@@ -41,7 +42,7 @@ func TestOwnerCanMarkAMemberInactiveAndActive(t *testing.T) {
 	// Signing in: the right password says why, a wrong one says nothing special.
 	signIn := func(pw string) (int, string) {
 		c := app.anon()
-		resp := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {"ed-act@example.org"}, "password": {pw}})
+		resp := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "username": {"ed-act@example.org"}, "password": {pw}})
 		return resp.StatusCode, body(resp)
 	}
 	if code, msg := signIn(testPassword); code != http.StatusUnauthorized || !strings.Contains(msg, "inactive") {
@@ -53,12 +54,6 @@ func TestOwnerCanMarkAMemberInactiveAndActive(t *testing.T) {
 	page = body(oc.get("/squadron"))
 	if !strings.Contains(page, "<strong>Inactive</strong>") || !strings.Contains(page, "Mark ed-act@example.org active again") {
 		t.Error("the row does not show Inactive with a way back")
-	}
-	// No reset email for an inactive member.
-	before := len(app.mail.sent)
-	requestReset(t, app.anon(), "ed-act@example.org")
-	if len(app.mail.sent) != before {
-		t.Error("a password reset email was sent to an inactive member")
 	}
 
 	wantRedirect(t, oc.post("/squadron/members/"+id+"/active", url.Values{"active": {"1"}}), "/squadron")
@@ -95,7 +90,7 @@ func TestMemberStatusActionsAreOwnerOnlySquadronScopedAndGuarded(t *testing.T) {
 	}
 }
 
-func TestTemporaryPasswordIsEmailedNeverShownAndForcesAChange(t *testing.T) {
+func TestTemporaryPasswordIsShownOnceAndForcesAChange(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1904")
 	oc := app.login(owner)
@@ -104,32 +99,30 @@ func TestTemporaryPasswordIsEmailedNeverShownAndForcesAChange(t *testing.T) {
 	id := memberID(t, app, "ed-tmp@example.org")
 
 	resp := oc.post("/squadron/members/"+id+"/temp-password", url.Values{})
-	if resp.StatusCode != http.StatusSeeOther {
-		t.Fatalf("send = %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("new password = %d", resp.StatusCode)
 	}
-	if len(app.mail.temps) != 1 || app.mail.temps[0].To != "ed-tmp@example.org" {
-		t.Fatalf("emails: %+v", app.mail.temps)
+	m := regexp.MustCompile(`<code>([a-z0-9-]+)</code>`).FindStringSubmatch(body(resp))
+	if m == nil || len(m[1]) < 20 {
+		t.Fatal("the temporary password was not shown")
 	}
-	mailed := app.mail.temps[0]
-	if len(mailed.Password) < 20 || !strings.HasSuffix(mailed.URL, "/login") || mailed.Expires == "" {
-		t.Errorf("mail: %+v", mailed)
-	}
+	mailed := struct{ Password string }{m[1]}
 	if page := body(oc.get("/squadron")); strings.Contains(page, mailed.Password) {
-		t.Error("the owner can see the temporary password")
+		t.Error("the temporary password is shown again")
 	}
 	if got := old.get("/").StatusCode; got == http.StatusOK {
 		t.Error("the member's old session survived")
 	}
 	// The old password is gone.
 	c := app.anon()
-	bad := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {"ed-tmp@example.org"}, "password": {testPassword}})
+	bad := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "username": {"ed-tmp@example.org"}, "password": {testPassword}})
 	if bad.StatusCode != http.StatusUnauthorized {
 		t.Errorf("old password = %d", bad.StatusCode)
 	}
 
 	// Sign in with the temporary one: everything redirects to the change page.
 	c = app.anon()
-	good := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {"ed-tmp@example.org"}, "password": {mailed.Password}})
+	good := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "username": {"ed-tmp@example.org"}, "password": {mailed.Password}})
 	if good.StatusCode != http.StatusSeeOther {
 		t.Fatalf("temp login = %d", good.StatusCode)
 	}
@@ -167,23 +160,6 @@ func TestTemporaryPasswordIsEmailedNeverShownAndForcesAChange(t *testing.T) {
 	}
 }
 
-func TestFailedTemporaryPasswordEmailChangesNothing(t *testing.T) {
-	app := newApp(t)
-	owner := app.owner("1905")
-	oc := app.login(owner)
-	app.member(owner, "ed-fail@example.org")
-	app.mail.tempErr = http.ErrHandlerTimeout
-	id := memberID(t, app, "ed-fail@example.org")
-
-	if got := oc.post("/squadron/members/"+id+"/temp-password", url.Values{}).StatusCode; got != http.StatusBadGateway {
-		t.Errorf("send with a failing mailer = %d, want 502", got)
-	}
-	c := app.anon()
-	if resp := c.postRaw("/login", url.Values{"csrf": {scrapeCSRF(t, c.get("/login"))}, "email": {"ed-fail@example.org"}, "password": {testPassword}}); resp.StatusCode != http.StatusSeeOther {
-		t.Errorf("the member's own password stopped working although no email went out (%d)", resp.StatusCode)
-	}
-}
-
 func TestNoTemporaryPasswordForAnInactiveMember(t *testing.T) {
 	app := newApp(t)
 	owner := app.owner("1906")
@@ -192,8 +168,8 @@ func TestNoTemporaryPasswordForAnInactiveMember(t *testing.T) {
 	id := memberID(t, app, "ed-ina@example.org")
 	oc.post("/squadron/members/"+id+"/active", url.Values{"active": {"0"}})
 	resp := oc.post("/squadron/members/"+id+"/temp-password", url.Values{})
-	if resp.StatusCode != http.StatusBadRequest || len(app.mail.temps) != 0 {
-		t.Errorf("temp password for an inactive member = %d, emails %d", resp.StatusCode, len(app.mail.temps))
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("temp password for an inactive member = %d", resp.StatusCode)
 	}
 }
 

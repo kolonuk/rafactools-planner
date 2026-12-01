@@ -156,10 +156,10 @@ func TestCSRFProtection(t *testing.T) {
 // GET requests must never change state (CSRF via <img src> etc.).
 func TestGETRoutesDoNotMutate(t *testing.T) {
 	ts := seedTwoSquadrons(t)
-	before := count(t, ts.a.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM invites)+(SELECT COUNT(*) FROM programme_requirement_entries)`)
+	before := count(t, ts.a.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM join_links)+(SELECT COUNT(*) FROM programme_requirement_entries)`)
 	for _, p := range []string{
 		"/programmes/" + ts.progA + "/closures", "/programmes/" + ts.progA + "/requirements/1/delete",
-		"/squadron/invites", "/logout", "/programmes?year=2031&month=1",
+		"/squadron/join-links", "/logout", "/programmes?year=2031&month=1",
 	} {
 		resp := ts.ownerA.get(p)
 		if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
@@ -167,7 +167,7 @@ func TestGETRoutesDoNotMutate(t *testing.T) {
 		}
 		resp.Body.Close()
 	}
-	after := count(t, ts.a.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM invites)+(SELECT COUNT(*) FROM programme_requirement_entries)`)
+	after := count(t, ts.a.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM join_links)+(SELECT COUNT(*) FROM programme_requirement_entries)`)
 	if before != after {
 		t.Errorf("GETs changed state: %d -> %d", before, after)
 	}
@@ -253,7 +253,7 @@ func TestSecureCookieFlagFollowsConfig(t *testing.T) {
 func TestLoginRateLimit(t *testing.T) {
 	app := newApp(t)
 	attempt := func(c *client) int {
-		resp := c.postRaw("/login", url.Values{"csrf": {"x"}, "email": {"a@b.c"}, "password": {"x"}})
+		resp := c.postRaw("/login", url.Values{"csrf": {"x"}, "username": {"a@b.c"}, "password": {"x"}})
 		resp.Body.Close()
 		return resp.StatusCode
 	}
@@ -285,7 +285,7 @@ func TestLoginRateLimit(t *testing.T) {
 	})
 
 	t.Run("other auth endpoints share the limit", func(t *testing.T) {
-		for _, p := range []string{"/setup", "/invite/abc"} {
+		for _, p := range []string{"/setup", "/join/abc"} {
 			resp := attacker.postRaw(p, url.Values{})
 			resp.Body.Close()
 			if resp.StatusCode != http.StatusTooManyRequests {
@@ -325,7 +325,7 @@ func TestStoredXSSIsEscaped(t *testing.T) {
 	c.post("/programmes/"+id+"/weekend-notes", url.Values{"date": {"2030-08-03"}, "text": {payload}}).Body.Close()
 	cat, _ := app.store.AddRequirementCategory(pid.ID, payload, payload)
 	app.store.AddRequirementEntry(pid.ID, cat, payload, payload)
-	c.post("/squadron/invites", url.Values{"email": {"x@example.org"}, "role": {"viewer"}}).Body.Close()
+	c.post("/squadron/join-links", url.Values{"email": {"x@example.org"}, "role": {"viewer"}}).Body.Close()
 
 	for _, path := range []string{"/", "/squadron", "/programmes/" + id} {
 		page := body(c.get(path))

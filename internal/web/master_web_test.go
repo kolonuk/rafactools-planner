@@ -76,7 +76,7 @@ func TestMasterAdminViewsAnotherSquadronReadOnly(t *testing.T) {
 		wantStatus(t, master.get("/programmes/"+ts.progB), 404)
 	})
 	t.Run("cannot change anything", func(t *testing.T) {
-		before := count(t, app.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM instructors)+(SELECT COUNT(*) FROM invites)+(SELECT COUNT(*) FROM users)`)
+		before := count(t, app.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM instructors)+(SELECT COUNT(*) FROM join_links)+(SELECT COUNT(*) FROM users)`)
 		for _, p := range []struct {
 			path string
 			form url.Values
@@ -86,7 +86,7 @@ func TestMasterAdminViewsAnotherSquadronReadOnly(t *testing.T) {
 			{"/programmes/" + ts.progA + "/closures", url.Values{"start_date": {"2030-05-01"}, "end_date": {"2030-05-02"}, "message": {"x"}}},
 			{"/instructors", url.Values{"name": {"Intruder"}}},
 			{"/squadron", url.Values{"name": {"Renamed"}}},
-			{"/squadron/invites", url.Values{"email": {"x@example.org"}, "role": {"owner"}}},
+			{"/squadron/join-links", url.Values{"email": {"x@example.org"}, "role": {"owner"}}},
 			{"/squadron/members/1/remove", nil},
 		} {
 			resp := master.post(p.path, p.form)
@@ -97,7 +97,7 @@ func TestMasterAdminViewsAnotherSquadronReadOnly(t *testing.T) {
 		}
 		wantStatus(t, master.get("/squadron"), 403)
 		wantStatus(t, master.get("/instructors"), 403)
-		after := count(t, app.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM instructors)+(SELECT COUNT(*) FROM invites)+(SELECT COUNT(*) FROM users)`)
+		after := count(t, app.db, `SELECT (SELECT COUNT(*) FROM programmes)+(SELECT COUNT(*) FROM programme_closures)+(SELECT COUNT(*) FROM instructors)+(SELECT COUNT(*) FROM join_links)+(SELECT COUNT(*) FROM users)`)
 		if before != after {
 			t.Errorf("rows changed: %d -> %d", before, after)
 		}
@@ -141,21 +141,20 @@ func TestMasterAdminDoesNotAppearInAnyMemberList(t *testing.T) {
 	if strings.Contains(members, "master@example.org") {
 		t.Error("the master admin is listed as a member of an ordinary squadron")
 	}
-	// the master admin cannot be invited-into or claimed via the normal flows
-	resp := ts.ownerA.post("/squadron/invites", url.Values{"email": {"master@example.org"}, "role": {"owner"}})
-	if resp.StatusCode == 303 {
-		// the invite itself may be accepted for sending, but accepting it must fail
-		var tok string
-		ts.a.db.QueryRow(`SELECT token FROM invites WHERE email = 'master@example.org'`).Scan(&tok)
-		cl := ts.a.anon()
-		csrf := scrapeCSRF(t, cl.get("/invite/"+tok))
-		r2 := cl.postRaw("/invite/"+tok, url.Values{"csrf": {csrf}, "password": {"a long enough password"}})
-		if r2.StatusCode != 400 {
-			t.Errorf("accepting an invite for the master admin's email -> %d, want 400", r2.StatusCode)
-		}
-		r2.Body.Close()
+	// the master admin's username cannot be taken through a join link
+	var ownerID, sqID int64
+	ts.a.db.QueryRow(`SELECT id, squadron_id FROM users WHERE email = ?`, ts.ownerAEmail).Scan(&ownerID, &sqID)
+	tok, err := ts.a.auth.CreateJoinLink(sqID, ownerID)
+	if err != nil {
+		t.Fatal(err)
 	}
-	resp.Body.Close()
+	cl := ts.a.anon()
+	csrf := scrapeCSRF(t, cl.get("/join/"+tok))
+	r2 := cl.postRaw("/join/"+tok, url.Values{"csrf": {csrf}, "username": {"master@example.org"}, "password": {"a long enough password"}})
+	if r2.StatusCode != 400 {
+		t.Errorf("joining with the master admin's username -> %d, want 400", r2.StatusCode)
+	}
+	r2.Body.Close()
 	if count(t, ts.a.db, `SELECT COUNT(*) FROM users WHERE is_master_admin = 1`) != 1 {
 		t.Error("master admin count changed")
 	}

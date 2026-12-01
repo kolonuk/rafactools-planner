@@ -23,11 +23,11 @@ func TestDeviceLabelIsFromAFixedVocabulary(t *testing.T) {
 
 func TestSessionsListSignOutAndOwnership(t *testing.T) {
 	svc := newTestService(t)
-	aID, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	aID, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	if err != nil {
 		t.Fatal(err)
 	}
-	bID, _, err := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
+	bID, err := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestMasterAdminSessionsAreShort(t *testing.T) {
 		t.Errorf("master session lasts %v, want about 8h", d)
 	}
 
-	ownerID, _, _ := s.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	ownerID, _ := s.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	_, exp, _ = s.CreateSessionFor(ownerID, "")
 	if d := time.Until(exp); d < 29*24*time.Hour {
 		t.Errorf("ordinary session lasts %v, want 30 days", d)
@@ -129,7 +129,7 @@ func TestMasterAdminSessionsAreShort(t *testing.T) {
 
 func TestOverlongUserAgentIsCapped(t *testing.T) {
 	svc := newTestService(t)
-	id, _, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	id, _ := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	tok, _, _ := svc.CreateSessionFor(id, strings.Repeat("A", 5000))
 	var n int
 	svc.db.QueryRow(`SELECT LENGTH(user_agent) FROM sessions WHERE token = ?`, tok).Scan(&n)

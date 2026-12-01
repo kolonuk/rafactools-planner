@@ -1,0 +1,18 @@
+{{define "content"}}
+<h1>Join the squadron</h1>
+<p class="muted">Choose a username and password. Already have an account? <a href="{{url "/login"}}">Log in</a>.</p>
+<form method="post" action="{{url "/join/" .Token}}" class="card">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>Username
+    <input type="text" name="username" required autocomplete="username" autocapitalize="none" maxlength="40">
+  </label>
+  <label>Your name (optional)
+    <input type="text" name="display_name" maxlength="80" autocomplete="name">
+  </label>
+  <label>Password
+    <input type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password">
+  </label>
+  {{template "turnstile" .}}
+  <button type="submit">Join</button>
+</form>
+{{end}}

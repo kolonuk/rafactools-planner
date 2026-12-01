@@ -21,7 +21,7 @@ func TestTOTPMatchesRFC6238Vector(t *testing.T) {
 func newTOTPUser(t *testing.T) (*Service, int64, string) {
 	t.Helper()
 	svc := newTestService(t)
-	id, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	id, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestTOTPSecretIsEncryptedAtRestAndLegacyPlaintextStillWorks(t *testing.T) {
 
 	// A different SESSION_KEY cannot read it, so no code works until the
 	// operator resets two-step sign-in.
-	other := NewService(svc.db, "a-completely-different-session-key-0123", false, true)
+	other := NewService(svc.db, "a-completely-different-session-key-0123", false)
 	svc.db.Exec(`UPDATE users SET totp_last_step = 0`)
 	if err := other.VerifyTOTP(id, codeNow(t, secret, 1)); err != ErrBadCode {
 		t.Errorf("another key accepted the code: %v", err)

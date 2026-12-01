@@ -110,7 +110,7 @@
 </section>
 
 <section class="card" id="planning">
-  <h2>Bank holidays and reminders</h2>
+  <h2>Bank holidays</h2>
   <form method="post" action="{{url "/squadron/planning"}}" >
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <label>Bank holidays to close for
@@ -122,8 +122,6 @@
       </select>
     </label>
     <span class="muted">Each new month gets a one-day closure for every bank holiday in it, from the government's list (checked about once a month). You can edit or delete any of them.</span>
-    <label>Remind staff about blank parade nights <input type="number" name="reminder_days" min="0" max="28" value="{{.ReminderDays}}"> days before (0 for no reminders)</label>
-    <span class="muted">Owners and editors are emailed once for a parade night that still has an empty Activity or Instructor box that many days ahead.</span>
     <button type="submit">Save</button>
   </form>
 </section>
@@ -150,7 +148,7 @@
 <section class="card">
   <h2>Members</h2>
   <table class="list">
-    <thead><tr><th scope="col">Email</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Username</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
     {{range .Members}}
       <tr>
@@ -161,7 +159,7 @@
           {{if .Active}}
           <form method="post" action="{{url "/squadron/members/" .ID "/temp-password"}}" class="inline">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
-            <button type="submit" class="link-button" aria-label="Email {{.Email}} a temporary password">Send temporary password</button>
+            <button type="submit" class="link-button" aria-label="Give {{.Email}} a new temporary password">New temporary password</button>
           </form>
           <form method="post" action="{{url "/squadron/members/" .ID "/active"}}" class="inline">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
@@ -185,42 +183,31 @@
     {{end}}
     </tbody>
   </table>
-  <p class="muted">The squadron's last owner can't be removed, demoted or made inactive — promote someone else first.
-    <strong>Inactive</strong> members can't sign in or reset their password until you make them active again.
-    <strong>Send temporary password</strong> emails the member a new password (you never see it): their old one stops
-    working, they must choose their own at their next sign-in, and it expires after 7 days.</p>
+  <p class="muted">The last member can't be removed or made inactive.
+    <strong>Inactive</strong> members can't sign in until you make them active again.
+    <strong>New temporary password</strong> shows you a password once: give it to the member. Their old one stops
+    working, they must choose their own at their next sign-in, and the temporary one expires after 7 days.</p>
 </section>
-<section class="card" id="invites">
-  <h2>Pending invites</h2>
-  {{if .Invites}}
+<section class="card" id="join">
+  <h2>Add a member</h2>
+  <form method="post" action="{{url "/squadron/join-links"}}">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit">Make a join link</button>
+  </form>
+  <p class="muted">You get a secret link and a QR code to show on screen. The person opens it, chooses a username and password, and is in. Each link works once and for 7 days.</p>
+  {{if .JoinLinks}}
   <table class="list">
-    <thead><tr><th scope="col">Email</th><th scope="col">Last sent</th><th scope="col">Expires</th><th scope="col"></th></tr></thead>
+    <thead><tr><th scope="col">Made</th><th scope="col">Expires</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-    {{range .Invites}}
-      <tr>
-        <td data-private>{{.Email}}</td><td>{{.SentAt}}</td><td>{{.ExpiresAt}}</td>
-        <td>
-          <form method="post" action="{{url "/squadron/invites/" .Token "/resend"}}" class="inline">
-            <input type="hidden" name="csrf" value="{{$.CSRF}}">
-            <button type="submit" class="link-button" aria-label="Send the invitation to {{.Email}} again">Send again</button>
-          </form>
-          <form method="post" action="{{url "/squadron/invites/" .Token "/revoke"}}" class="inline">
-            <input type="hidden" name="csrf" value="{{$.CSRF}}">
-            <button type="submit" class="link-button" aria-label="Revoke the invitation for {{.Email}}">Revoke</button>
-          </form>
-        </td>
-      </tr>
+    {{range .JoinLinks}}
+      <tr><td>{{.Created}}</td><td>{{.Expires}}</td>
+        <td><form method="post" action="{{url "/squadron/join-links/" .ID "/revoke"}}" class="inline">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button type="submit" class="link-button">Cancel</button></form></td></tr>
     {{end}}
     </tbody>
   </table>
-  {{else}}<p class="muted">None pending.</p>{{end}}
-
-  <h3>Invite someone</h3>
-  <form method="post" action="{{url "/squadron/invites"}}" class="inline-form">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <label>Email <input type="email" name="email" required></label>
-    <button type="submit">Send invite</button>
-  </form>
+  {{end}}
 </section>
 
 <section class="card">

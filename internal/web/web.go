@@ -18,10 +18,7 @@ import (
 	"rafactools-planner/internal/auth"
 	"rafactools-planner/internal/config"
 	"rafactools-planner/internal/docs"
-	"rafactools-planner/internal/mail"
 	"rafactools-planner/internal/programme"
-	"rafactools-planner/internal/settings"
-	"rafactools-planner/internal/version"
 )
 
 //go:embed templates/*.html
@@ -30,42 +27,15 @@ var templateFS embed.FS
 //go:embed static
 var staticFS embed.FS
 
-// Mailer is what the handlers need to send. mail.Sender implements it; tests
-// substitute a recorder so they can read the links that would be emailed.
-type Mailer interface {
-	SendVerification(to, baseURL, token string) error
-	SendInvite(to, baseURL, token, squadronName, invitedByEmail string) error
-	SendPasswordReset(to, baseURL, token string) error
-	SendTest(to string) error
-	SendMasterViewNotice(to, squadronName, whenUTC string) error
-	SendTempPassword(to, squadronName, loginURL, password, expiresUTC string) error
-	SendEmailChangeVerify(to, link string) error
-	SendEmailChanged(to, newEmail string) error
-	SendNotice(to, subject, body string) error
-}
-
-var _ Mailer = mail.Dynamic{}
-
 type Deps struct {
 	Auth  *auth.Service
 	Store *programme.Store
-	Mail  Mailer
 	Docs  *docs.Library
 	Cfg   config.Config
-
-	// Settings holds the site settings the master admin edits on the website
-	// (nil disables that page). Env reads the environment's defaults; the
-	// database wins over it. See package settings.
-	Settings *settings.Store
-	Env      func(string) string
 
 	// Turnstile verifies a Turnstile response token. Nil uses Cloudflare's
 	// siteverify endpoint; tests replace it.
 	Turnstile func(ctx context.Context, token, remoteIP string) (bool, error)
-
-	// Background, when set, starts the site's housekeeping (ending account moves that
-	// have run out of time) and stops it when the context ends. Tests leave it nil.
-	Background context.Context
 }
 
 type server struct {
@@ -85,9 +55,9 @@ type server struct {
 // all into one set would make every file's {{define "content"}} collide,
 // since html/template keeps a single flat namespace per set.
 var pageNames = []string{
-	"setup", "login", "check_email", "invite_accept", "forgot", "reset",
+	"setup", "login", "member_password", "join_link", "join",
 	"dashboard", "squadron_settings", "programme_edit", "confirm_remove_half", "time_off", "copy_month", "activities", "suggest", "confirm_reset_programme",
-	"docs_page", "docs_compare", "instructors", "account", "admin_mail", "instructor_edit", "force_password", "email_confirm",
+	"docs_page", "instructors", "account", "instructor_edit", "force_password",
 }
 
 // urlFunc builds the "url" template function: it joins basePath with the
@@ -149,17 +119,11 @@ func NewRouter(d *Deps) http.Handler {
 
 	mux.HandleFunc("GET /setup", s.withUserOptional(s.setupOpen(s.setupForm)))
 	mux.HandleFunc("POST /setup", authLimiter.rateLimited(s.withUserOptional(s.setupOpen(s.setupSubmit))))
-	mux.HandleFunc("GET /check-email", s.withUserOptional(s.checkEmail))
-	mux.HandleFunc("GET /verify", s.withUserOptional(s.verify))
+	mux.HandleFunc("GET /join/{token}", s.withUserOptional(s.joinForm))
+	mux.HandleFunc("POST /join/{token}", authLimiter.rateLimited(s.withUserOptional(s.joinSubmit)))
 	mux.HandleFunc("GET /login", s.withUserOptional(s.loginForm))
 	mux.HandleFunc("POST /login", authLimiter.rateLimited(s.withUserOptional(s.loginSubmit)))
 	mux.HandleFunc("POST /logout", s.requireAuth(s.logout))
-	mux.HandleFunc("GET /forgot", s.withUserOptional(s.forgotForm))
-	mux.HandleFunc("POST /forgot", authLimiter.rateLimited(s.withUserOptional(s.forgotSubmit)))
-	mux.HandleFunc("GET /reset/{token}", s.withUserOptional(s.resetForm))
-	mux.HandleFunc("POST /reset/{token}", authLimiter.rateLimited(s.withUserOptional(s.resetSubmit)))
-	mux.HandleFunc("GET /invite/{token}", s.withUserOptional(s.inviteForm))
-	mux.HandleFunc("POST /invite/{token}", authLimiter.rateLimited(s.withUserOptional(s.inviteSubmit)))
 
 	mux.HandleFunc("GET /{$}", s.requireAuth(s.dashboard))
 
@@ -167,11 +131,8 @@ func NewRouter(d *Deps) http.Handler {
 	// It holds no data of anyone's. Version labels are validated against the
 	// library, never used as file paths.
 	mux.HandleFunc("GET /docs", s.withUserOptional(s.docsRoot))
-	mux.HandleFunc("GET /docs/{$}", s.withUserOptional(s.docsRoot))
-	mux.HandleFunc("GET /docs/go", s.withUserOptional(s.docsGo))
-	mux.HandleFunc("GET /docs/compare", s.withUserOptional(s.docsCompare))
-	mux.HandleFunc("GET /docs/{version}/{$}", s.withUserOptional(s.docsPage))
-	mux.HandleFunc("GET /docs/{version}/{slug}", s.withUserOptional(s.docsPage))
+	mux.HandleFunc("GET /docs/{$}", s.withUserOptional(s.docsPage))
+	mux.HandleFunc("GET /docs/{slug}", s.withUserOptional(s.docsPage))
 
 	// Public sharing: no sign-in, a secret link instead (see share.go).
 	mux.HandleFunc("GET /share/{token}/{file}", shareLimiter.rateLimited(s.shareFile))
@@ -188,9 +149,8 @@ func NewRouter(d *Deps) http.Handler {
 	mux.HandleFunc("POST /squadron/planning", s.requireMember(s.squadronPlanning))
 	mux.HandleFunc("GET /squadron/security-log.csv", s.requireMember(s.securityLogCSV))
 	mux.HandleFunc("POST /squadron/delete", authLimiter.rateLimited(s.requireMember(s.squadronDelete)))
-	mux.HandleFunc("POST /squadron/invites", s.requireMember(s.inviteCreate))
-	mux.HandleFunc("POST /squadron/invites/{token}/revoke", s.requireMember(s.inviteRevoke))
-	mux.HandleFunc("POST /squadron/invites/{token}/resend", s.requireMember(s.inviteResend))
+	mux.HandleFunc("POST /squadron/join-links", s.requireMember(s.joinLinkCreate))
+	mux.HandleFunc("POST /squadron/join-links/{id}/revoke", s.requireMember(s.joinLinkRevoke))
 	mux.HandleFunc("POST /squadron/members/{memberID}/active", s.requireMember(s.memberSetActive))
 	mux.HandleFunc("POST /squadron/members/{memberID}/temp-password", authLimiter.rateLimited(s.requireMember(s.memberTempPassword)))
 	mux.HandleFunc("POST /squadron/members/{memberID}/remove", s.requireMember(s.memberRemove))
@@ -219,14 +179,7 @@ func NewRouter(d *Deps) http.Handler {
 	mux.HandleFunc("POST /account/2fa/start", authLimiter.rateLimited(s.requireAuth(s.twoStepStart)))
 	mux.HandleFunc("POST /account/2fa/confirm", authLimiter.rateLimited(s.requireAuth(s.twoStepConfirm)))
 	mux.HandleFunc("POST /account/2fa/disable", authLimiter.rateLimited(s.requireAuth(s.twoStepDisable)))
-	mux.HandleFunc("GET /admin/mail", s.requireMasterAdmin(s.mailShow))
-	mux.HandleFunc("POST /admin/mail", authLimiter.rateLimited(s.requireMasterAdmin(s.mailSave)))
-	mux.HandleFunc("POST /admin/mail/reset", authLimiter.rateLimited(s.requireMasterAdmin(s.mailReset)))
-	mux.HandleFunc("POST /admin/mail/test", authLimiter.rateLimited(s.requireMasterAdmin(s.mailTest)))
 	mux.HandleFunc("GET /account/new-password", s.requireAuth(s.newPasswordForm))
-	mux.HandleFunc("POST /account/email", authLimiter.rateLimited(s.requireAuth(s.emailChangeRequest)))
-	mux.HandleFunc("GET /email/confirm/{token}", s.withUserOptional(s.emailConfirmForm))
-	mux.HandleFunc("POST /email/confirm/{token}", authLimiter.rateLimited(s.withUserOptional(s.emailConfirmSubmit)))
 	mux.HandleFunc("POST /account/password", authLimiter.rateLimited(s.requireAuth(s.accountPassword)))
 
 	mux.HandleFunc("POST /programmes", s.requireMember(s.programmeCreate))
@@ -331,7 +284,6 @@ func (s *server) render(w http.ResponseWriter, r *http.Request, page, title stri
 		"CSRF":         s.csrfFor(r),
 		"Flash":        "",
 		"Error":        "",
-		"Version":      version.Version,
 		"RequestID":    requestIDFrom(r.Context()),
 		"TurnstileKey": s.Cfg.TurnstileSiteKey,
 	}

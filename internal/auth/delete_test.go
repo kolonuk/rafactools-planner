@@ -4,17 +4,16 @@ import "testing"
 
 func TestDeleteSquadronGuards(t *testing.T) {
 	svc := newTestService(t)
-	ownerID, _, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
+	ownerID, err := svc.ClaimSquadron("snco.1234@rafac.mod.gov.uk", "ownerpassword1", "A")
 	if err != nil {
 		t.Fatal(err)
 	}
-	otherID, _, _ := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
+	otherID, _ := svc.ClaimSquadron("snco.4321@rafac.mod.gov.uk", "ownerpassword1", "B")
 	var sqA, sqB int64
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, ownerID).Scan(&sqA)
 	svc.db.QueryRow(`SELECT squadron_id FROM users WHERE id = ?`, otherID).Scan(&sqB)
 
-	tok, _ := svc.CreateInvite(sqA, ownerID, "ed@example.org")
-	editorID, _, _ := svc.AcceptInvite(tok, "editorpassword1")
+	editorID, _ := svc.addMember(sqA, ownerID, "ed@example.org", "editorpassword1")
 
 	if err := svc.DeleteSquadron(sqA, ownerID, "wrong password!!", "1234"); err != ErrWrongPassword {
 		t.Errorf("wrong password = %v", err)

@@ -10,7 +10,8 @@ const (
 	AuditMasterView   = "master.view"   // the master admin opened a squadron
 	AuditMemberRole   = "member.role"   // an owner changed someone's role
 	AuditMemberRemove = "member.remove" // an owner removed someone
-	AuditInviteSent   = "invite.sent"   // an owner invited someone
+	AuditInviteSent   = "invite.sent"   // kept so old log lines still read
+	AuditMemberAdded  = "member.added"  // a member was added
 	AuditSettingsMail = "settings.mail" // the master admin changed the email settings
 
 	AuditLogin          = "login"                  // someone signed in
@@ -150,6 +151,8 @@ func AuditText(action string) string {
 		return "Removed a member"
 	case AuditInviteSent:
 		return "Sent an invitation"
+	case AuditMemberAdded:
+		return "Added a member"
 	case AuditSettingsMail:
 		return "Changed the site's email settings"
 	case AuditLogin:

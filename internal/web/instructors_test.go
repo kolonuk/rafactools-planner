@@ -187,10 +187,10 @@ func TestChangePasswordFromYourDetails(t *testing.T) {
 
 	cl := app.anon()
 	lt := scrapeCSRF(t, cl.get("/login"))
-	wantStatus(t, cl.postRaw("/login", url.Values{"csrf": {lt}, "email": {email}, "password": {testPassword}}), 401)
+	wantStatus(t, cl.postRaw("/login", url.Values{"csrf": {lt}, "username": {email}, "password": {testPassword}}), 401)
 	cl2 := app.anon()
 	lt2 := scrapeCSRF(t, cl2.get("/login"))
-	wantRedirect(t, cl2.postRaw("/login", url.Values{"csrf": {lt2}, "email": {email}, "password": {"a brand new password"}}), "/")
+	wantRedirect(t, cl2.postRaw("/login", url.Values{"csrf": {lt2}, "username": {email}, "password": {"a brand new password"}}), "/")
 }
 
 func TestChangePasswordSharesTheAuthRateLimit(t *testing.T) {

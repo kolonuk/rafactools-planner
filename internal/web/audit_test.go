@@ -33,10 +33,10 @@ func TestSecurityLogShowsMasterViewsAndMemberChangesToOwnersOnly(t *testing.T) {
 		}
 	}
 	mid := strconv.FormatInt(memberID, 10)
-	ts.ownerA.post("/squadron/invites", url.Values{"email": {"another@example.org"}, "role": {"viewer"}})
+	ts.ownerA.post("/squadron/join-links", url.Values{})
 	ts.ownerA.post("/squadron/members/"+mid+"/remove", url.Values{})
 	page = body(ts.ownerA.get("/squadron"))
-	for _, want := range []string{"Sent an invitation", "another@example.org", "Removed a member"} {
+	for _, want := range []string{"Added a member", "Removed a member"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("log lacks %q", want)
 		}

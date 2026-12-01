@@ -1,7 +1,6 @@
 {{define "content"}}
 <h1>Create account</h1>
 <p class="muted">This creates your squadron and its first owner account. It works once: after that, everyone else joins by invite.
-  Use your RAFAC email address (it must end in <code>@{{.Domain}}</code>).
   Already have an account? <a href="{{url "/login"}}">Log in</a>.</p>
 <form method="post" action="{{url "/setup"}}" class="card">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -14,8 +13,8 @@
   <label>Your name (optional) — shown in member lists and suggested as an instructor
     <input type="text" name="display_name" maxlength="80" autocomplete="name">
   </label>
-  <label>Email
-    <input type="email" name="email" required placeholder="name@{{.Domain}}">
+  <label>Username
+    <input type="text" name="username" required autocomplete="username" autocapitalize="none" placeholder="snco.1234">
   </label>
   <label>Password
     <input type="password" name="password" required minlength="12">

@@ -16,10 +16,7 @@ import (
 	"rafactools-planner/internal/db"
 	"rafactools-planner/internal/docs"
 	"rafactools-planner/internal/holidays"
-	"rafactools-planner/internal/mail"
 	"rafactools-planner/internal/programme"
-	"rafactools-planner/internal/reminders"
-	"rafactools-planner/internal/settings"
 	"rafactools-planner/internal/web"
 )
 
@@ -35,7 +32,7 @@ func main() {
 	}
 	defer database.Close()
 
-	authSvc := auth.NewService(database, cfg.SessionKey, cfg.CookieSecure, cfg.SkipEmailVerification)
+	authSvc := auth.NewService(database, cfg.SessionKey, cfg.CookieSecure)
 	// Keep the master admin account in step with this deployment's settings.
 	// A bad setting is logged loudly but does not stop the site: the account
 	// simply is not created (never a weak or wrong one).
@@ -67,33 +64,6 @@ func main() {
 
 	store := programme.NewStore(database)
 
-	// Mail settings come from the environment, overridden by anything the
-	// master admin saved on the website. They are resolved afresh at every
-	// send, so a saved change needs no restart.
-	siteSettings, err := settings.New(database, cfg.SessionKey, config.MailKeys, []string{"SMTP_PASS"})
-	if err != nil {
-		log.Fatalf("settings: %v", err)
-	}
-	resolveMail := func() (mail.Sender, error) {
-		get, gerr := siteSettings.Getter(os.Getenv)
-		if gerr != nil {
-			log.Printf("WARNING %v", gerr)
-		}
-		ms, err := config.ResolveMail(get)
-		if err != nil {
-			return mail.Sender{}, err
-		}
-		return mail.Sender{Host: ms.Host, Port: ms.Port, User: ms.User, Pass: ms.Pass, From: ms.From}, nil
-	}
-	first, err := resolveMail()
-	if err != nil {
-		log.Fatalf("config: %v", err)
-	}
-	if err := config.RequireMail(config.MailSettings{Host: first.Host}, cfg.AllowLogMail); err != nil {
-		log.Fatalf("config: %v", err)
-	}
-	sender := mail.Dynamic{Resolve: resolveMail, AllowLog: cfg.AllowLogMail}
-
 	// Fail at startup, not on a reader's first click, if the embedded docs
 	// are malformed (CI runs the same validation).
 	docLib, err := docs.Embedded()
@@ -110,24 +80,8 @@ func main() {
 	bg, stopBackground := context.WithCancel(context.Background())
 	defer stopBackground()
 	go holidays.Run(bg, store, cfg.BankHolidaysURL)
-	go reminders.Run(bg, reminders.Deps{
-		Store: store, BaseURL: cfg.BaseURL, Now: time.Now, Send: sender.SendNotice,
-		Recipients: func(squadronID int64) ([]string, error) {
-			members, err := authSvc.ListMembers(squadronID)
-			if err != nil {
-				return nil, err
-			}
-			var to []string
-			for _, m := range members {
-				if m.Active && m.EmailVerifiedAt.Valid && (m.Role == "owner" || m.Role == "editor") {
-					to = append(to, m.Email)
-				}
-			}
-			return to, nil
-		},
-	})
 
-	handler := web.NewRouter(&web.Deps{Auth: authSvc, Store: store, Mail: sender, Docs: docLib, Cfg: cfg, Settings: siteSettings, Env: os.Getenv, Background: bg})
+	handler := web.NewRouter(&web.Deps{Auth: authSvc, Store: store, Docs: docLib, Cfg: cfg})
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -139,7 +93,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("listening on :%s (SMTP configured: %v)", cfg.Port, first.Host != "")
+		log.Printf("listening on :%s", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("serve: %v", err)
 		}

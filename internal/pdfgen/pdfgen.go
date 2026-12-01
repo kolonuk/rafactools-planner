@@ -31,7 +31,6 @@ import (
 	"github.com/skip2/go-qrcode"
 
 	"rafactools-planner/internal/programme"
-	"rafactools-planner/internal/version"
 )
 
 const (
@@ -222,7 +221,6 @@ func renderAt(sq *programme.Squadron, fp *programme.FullProgramme, opts Options,
 	endY := pdf.GetY()
 	drawCalendarQR(pdf, opts, r)
 	drawProtectiveMarking(pdf, sq, usableWidth)
-	drawVersionFooter(pdf, usableWidth)
 
 	if r != 1 {
 		pdf.TransformEnd()
@@ -240,20 +238,6 @@ func drawProtectiveMarking(pdf *fpdf.Fpdf, sq *programme.Squadron, usableWidth f
 	}
 	pdf.SetFont("Helvetica", "", 6)
 	pdf.CellFormat(usableWidth, 3, sq.ProtectiveMarking, "0", 1, "C", false, 0, "")
-}
-
-const changelogURL = "https://github.com/kolonuk/rafactools-planner/blob/main/CHANGELOG.md"
-
-// drawVersionFooter prints the build version with a clickable link to the
-// changelog — same information the web footer shows (see layout.html),
-// so a printed/saved PDF is traceable back to the code that produced it.
-func drawVersionFooter(pdf *fpdf.Fpdf, usableWidth float64) {
-	pdf.SetFont("Helvetica", "", 6)
-	pdf.SetTextColor(120, 120, 120)
-	// Plain hyphen: this text is drawn directly, not through Render's
-	// re-encoding of user text, and the core fonts are not UTF-8.
-	pdf.CellFormat(usableWidth, 3, "v"+version.Version+" - version history", "0", 1, "C", false, 0, changelogURL)
-	pdf.SetTextColor(0, 0, 0)
 }
 
 func drawTitleBand(pdf *fpdf.Fpdf, sq *programme.Squadron, fp *programme.FullProgramme, usableWidth float64) {
