@@ -1,45 +1,26 @@
 ---
 title: Troubleshooting
 order: 90
-summary: What the messages mean and what to do.
+summary: What each message means and what to do.
 audience: user
 ---
 # Troubleshooting
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| `Too many requests for this calendar` | A calendar address was asked for more than the allowed number of times in 5 minutes (60 per person, 300 per address). | Wait a few minutes. Calendar apps only need to check every few hours: see [public link and calendar](public-sharing). |
-| `Invalid email or password.` | The email or password is wrong. | Check both, or use **Forgot your password?**: see [signing in](signing-in). |
-| `That password reset link is invalid or has expired.` | The link was used, is older than 1 hour, or a newer one replaced it. | Ask for a new link on the [reset page](app:/forgot). |
-| `Confirm your email first` | You created the first account but never opened the confirmation link. | Open the link in the email (valid 24 hours). If it expired, ask whoever runs the site. |
-| `Form expired, try again.` | The page you were on is too old, or you were signed out. | Reload the page and repeat the change. |
-| `your current password is not correct` | The **current password** you typed on **Your details** is wrong. | Retype it, or [reset it by email](signing-in) if you have forgotten it. |
-| `these classifications still have text in your programmes, so they can't be removed yet: …` | You removed a classification from [squadron settings](squadron-settings) but some programme still has text in its column. | Clear that text in the named columns, or keep the classification. |
-| `Too many attempts` | Too many tries from your network in five minutes. | Wait five minutes. Many people behind one network share the limit. |
-| `email must be a RAFAC email address` | The first account can only be created with an address on the RAFAC domain the setup page shows. | Use your RAFAC address, or ask an owner for an [invite](roles-and-invites). |
-| `squadron number must be digits only, up to 8 of them` | The squadron number on the setup page holds something other than digits. | Type the number, for example `1234`. |
-| `setup is already done: ask an owner to invite you` / `Setup is complete` | The squadron already exists, so the setup page is closed. | Ask an owner to invite you. |
-| `password must be at least 12 characters` / `at most 72 characters` | The password length is outside the allowed range. | Choose a password of 12 to 72 characters. |
+| `invalid username or password` | The username or password is wrong. | Check both. If you forgot the password, ask a member for a temporary one: see [signing in](signing-in). |
+| `this account is inactive...` | A member switched your account off. | Ask a member of your squadron to make it active. |
+| `that temporary password has expired...` | It was older than 7 days. | Ask a member for a new one. |
+| `that link is invalid, already used or has expired` | A join link works once and for 7 days. | Ask a member for a new link. |
+| `that username is already taken` | Someone has it. | Choose another. |
+| `username must be 3 to 40 characters...` | The username has characters that are not allowed. | Use letters, digits and `. _ - @ +`. |
+| `setup is already done...` | The squadron exists, so the setup page is closed. | Ask a member for a join link. |
+| `password must be at least 12 characters` / `at most 72 characters` | The password length is outside the allowed range. | Choose 12 to 72 characters. |
+| `Form expired, try again.` | The page is too old, or you were signed out. | Reload the page and repeat. |
+| `your current password is not correct` | The current password on **Your details** is wrong. | Retype it. |
+| `Too many attempts` | Too many tries from your network in five minutes. | Wait five minutes. |
 | `a programme for YYYY-MM already exists` | That month is already on your dashboard. | Open it from the [dashboard](app:/). |
-| `That invite link is invalid or has expired.` | The invite was used, revoked or is older than 7 days. | Ask an owner for a new one. |
-| `Viewers can't make changes.` | Your role is viewer. | Ask an owner to invite you again as an editor: see [roles and invites](roles-and-invites). |
-| `Only the squadron owner can do that.` | The page is for owners. | Ask an owner. |
-| `can't remove or demote the squadron's only owner` | Every squadron must keep at least one owner. | Make someone else an owner first: see [roles and invites](roles-and-invites). |
-| `The website must be a full address starting with http:// or https://.` | The squadron website field only accepts web addresses. | Include `https://`, or leave it blank: see [squadron settings](squadron-settings). |
-| `We couldn't send your report just now.` | The planner could not hand your report to the email system. | Try again in a minute; what you typed is kept. If it keeps happening, tell the person who runs the site. |
-| `Enter the 6-digit code from your authenticator app...` | The account has two-step sign-in on and the code was missing, wrong or already used. | Wait for a new code, then enter it in **Authenticator code**. Five wrong codes lock it for 15 minutes. |
-| `Nothing was deleted: ...` | Deleting a squadron needs your password and its number typed exactly. | Check both and try again. |
-| `The test email was not sent: ...` | The mail server refused the settings you saved. | See the table in [set up email](operators-email). |
-| `Not saved: MAIL_PROVIDER=... needs ...` | The provider you chose needs a value you left empty. | Fill in the named value and save again. |
-| `(reference ...)` after an error | A short code for that request. | Quote it when you report the problem, or tell whoever runs the site: it finds the matching line in the server log. |
-| `Please describe what went wrong.` | The report needs a description. | Type what happened, then send again. |
-| Closure dates rejected | Dates must be real, in order, and at most 366 days apart. | Check the dates: see [programmes](programmes). |
-| Question marks in the PDF | Characters neither PDF font has, such as Chinese, Japanese, Arabic or emoji (Greek and Cyrillic are fine). | Use Latin letters: see [PDF export](pdf-export). |
-
-## The page says "Not found"
-
-The address is wrong, the programme belongs to another squadron, or it was
-removed along with a deleted squadron. Return to the [dashboard](app:/).
-
-On the help pages, "Not found" means the page or version does not exist: go back to
-the [help home](index).
+| `This view is read-only.` | A site administrator is looking at your squadron. | Nothing to do. |
+| `can't remove or switch off the squadron's only member` | A squadron must keep one active member. | Add another member first. |
+| `Enter the 6-digit code from your authenticator app...` | The account has two-step sign-in and the code was missing, wrong or used. | Wait for a new code. Five wrong codes lock it for 15 minutes. |
+| `Nothing was deleted: ...` | Deleting a squadron needs your password and its number typed exactly. | Check both. |

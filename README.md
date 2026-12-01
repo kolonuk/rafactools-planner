@@ -8,7 +8,7 @@ Unofficial monthly training planner for an air cadet squadron (or other organisa
 
 ## Run
 
-You must run this docker container on your own server. Although this project attempts to put security first and allows multi-user logins, exposing it to the internet is a risk that only you can decide. Be aware that storing email addresses and names outside of official channels may be against organisational policy.
+You must run this docker container on your own server. Although this project attempts to put security first and allows multi-user logins, exposing it to the internet is a risk that only you can decide. Be aware that storing names outside of official channels may be against organisational policy.
 
 ```sh
 cp .env.template .env    # set SESSION_KEY to a long random value
@@ -17,7 +17,7 @@ docker compose up --build
 
 The app is at <http://localhost:8080>.
 
-As per standard setup, the first account created after deployment is the admin, who then creates other users.
+As per standard setup, the first account created after deployment sets up the squadron; other members join through a secret link or QR code made by a member. There are no roles and no email.
 
 ## Contributing
 

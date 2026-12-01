@@ -2,9 +2,9 @@
 
 ## Next up (to be triaged)
 
-- **[P4 nicety]** **Public-repo tidy-up.** Re-read the in-app help pages (`run-your-own`, `about-these-docs`)
+- **[P4 nicety]** **Public-repo tidy-up.** Re-read the in-app help pages (`run-your-own`)
   and the `.claude/skills` notes for wording that assumes a private project or a particular
-  host, and make them neutral. Edit the `next` docs; released snapshots stay as published.
+  host, and make them neutral.
 
 ## Bugs and rough edges
 

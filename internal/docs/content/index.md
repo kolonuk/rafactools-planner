@@ -6,57 +6,36 @@ summary: Start here.
 # RAFACTools Planner help
 
 RAFACTools Planner helps a squadron plan its monthly training programme and
-print it as a one-page PDF.
-
-Use the tree on the left to move around. It has three branches; open the one
-that matches what you are doing.
+print it as a one-page PDF. Use the tree on the left to move around.
 
 ## Using the planner
 
-For everyone with a login: owners, editors and viewers.
-
-1. [Create the first account](getting-started) (whoever sets the site up does this once; everyone else is invited).
-2. [Build a programme](programmes) for a month, then [export the PDF](pdf-export).
-
 | Topic | What it covers |
 | --- | --- |
-| [Getting started](getting-started) | Creating the first account and confirming your email |
-| [Signing in](signing-in) | Logging in and out, passwords, sessions, changing your email |
-| [Programmes](programmes) | Creating a month, the grid, closures, weekend notes, the requirements tracker, history |
-| [Instructors](instructors) | The instructor list, and setting your own name |
-| [Time off](time-off) | When instructors are away, and the red warning in the grid |
-| [Activities](activities) | The built-in and your own activities offered in the grid, and suggestions from cadets |
-| [PDF export](pdf-export) | What the PDF contains and its limits |
-| [Security and privacy](security-and-privacy) | What is stored, for how long, and who can see it |
-| [Known limits](known-limits) | Things the planner cannot do |
-| [Troubleshooting](troubleshooting) | What each message means and what to do |
+| [Getting started](getting-started) | Creating the first account, joining, signing in |
+| [Signing in](signing-in) | Passwords, sessions, your name |
+| [Programmes](programmes) | Creating a month, the grid, closures, weekend notes, the requirements tracker |
+| [Instructors](instructors) | The instructor list |
+| [Time off](time-off) | When instructors are away |
+| [Activities](activities) | The activities offered in the grid, and suggestions from cadets |
+| [PDF export](pdf-export) | What the PDF contains |
+| [Security and privacy](security-and-privacy) | What is stored and who can see it |
+| [Troubleshooting](troubleshooting) | What each message means |
 
 ## Squadron admins
 
-For squadron owners, who manage people and settings.
+Everyone in the squadron can do all of this.
 
 | Topic | What it covers |
 | --- | --- |
-| [Roles and invites](roles-and-invites) | Owner, editor and viewer; inviting, changing and removing people |
-| [Public link and calendar](public-sharing) | Publishing a month, the one-month public link, the calendar feed and what is shared |
-| [Squadron settings](squadron-settings) | Name, classifications, parade nights, members, the security log, deleting a squadron |
+| [Public link and calendar](public-sharing) | Publishing a month and what is shared |
+| [Squadron settings](squadron-settings) | Members, join links, the security log, deleting the squadron |
 
-## Running the site (dev and power users)
-
-For whoever hosts the planner, and for contributors.
+## Running the site
 
 | Topic | What it covers |
 | --- | --- |
-| [Run your own copy](run-your-own) | Why to run it yourself, what you need, and the settings it uses |
-| [Configuration](operators-configuration) | Every setting, its default, and start-up failures |
-| [Set up email](operators-email) | Cloudflare, Gmail, Google Workspace, Amazon SES, other SMTP, and the Email settings page |
-| [Running the site](operators-running) | Starting, stopping, health checks, reverse proxies |
-| [Backups](operators-backups) | Where the data is, taking and restoring backups, removing data |
-| [Automated checks](operators-checks) | What runs on every change, and how releases are cut |
-
-## About these pages
-
-[About these docs](about-these-docs) explains versions, comparing versions and
-the version notes at the foot of each page.
-
-To go back to the planner, use the **Planner** link in the top bar, or go to your [dashboard](app:/).
+| [Run your own copy](run-your-own) | What you need and how to start it |
+| [Configuration](operators-configuration) | Every setting and its default |
+| [Running the site](operators-running) | Health checks and reverse proxies |
+| [Backups](operators-backups) | Where the data is and how to back it up |

@@ -8,7 +8,7 @@ audience: user
 
 Select **PDF** next to a month on the [dashboard](app:/) (the **Planner** link in the top bar), or
 **Export › PDF document** in a month's menu bar. The file opens in your browser and is named like
-`April_2030_Programme.pdf`. Any role can export.
+`April_2030_Programme.pdf`.
 
 ## What is in it
 
@@ -23,10 +23,9 @@ Select **PDF** next to a month on the [dashboard](app:/) (the **Planner** link i
 - Closures and weekend notes against their dates; a closed day is a single merged cell across the classification columns and rows.
 - A key for the uniform colours.
 - The requirements tracker.
-- A footer showing the version of the planner that produced it.
 
 The export always reflects what is saved at that moment. Save your changes in
-the editor before exporting.
+the programme before exporting.
 
 ## Limits
 
@@ -47,7 +46,7 @@ out as one tall image for sending in a message.
 
 ## QR code for suggesting an activity
 
-An owner can choose, under **Activity suggestions** in [squadron settings](squadron-settings), to print a second QR code beside the calendar one, headed "Suggest an activity". Cadets who scan it get a form where they type the name of an activity: see [activities](activities). It is printed on every month's PDF (published or not) while the option is on; the PNG does not carry it. Making a new link changes the code, so reprint programmes that carry the old one.
+A member can choose, under **Activity suggestions** in [squadron settings](squadron-settings), to print a second QR code beside the calendar one, headed "Suggest an activity". Cadets who scan it get a form where they type the name of an activity: see [activities](activities). It is printed on every month's PDF (published or not) while the option is on; the PNG does not carry it. Making a new link changes the code, so reprint programmes that carry the old one.
 
 ## A crowded month
 

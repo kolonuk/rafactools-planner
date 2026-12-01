@@ -11,7 +11,7 @@ lists them, newest first, each with an **Edit** link and a **PDF** link.
 
 ## Create a month
 
-Editors and owners see a **New month** box on the dashboard. Choose the month
+You see a **New month** box on the dashboard. Choose the month
 and year and select **Create**. Each squadron can have one programme per month;
 creating the same month again is refused.
 
@@ -62,13 +62,12 @@ dropdown as you change it. Boxes show their outline when you point at them or cl
 Under the month's name is a menu bar:
 
 - **Export** – **PDF document** or **PNG picture** of the month.
-- **History** – the saved versions (see below).
-- **Publish** / **Unpublish** (owners and editors) – shares the month at the squadron's public
+- **Publish** / **Unpublish** – shares the month at the squadron's public
   link; the page then shows the addresses and a QR code. See [public link and calendar](public-sharing).
   A **Published** or **Not published** label beside it shows the state.
-- **Instructors** (owners and editors) – the [instructor list](instructors).
-- **More › Reset this month** (owners and editors).
-- **Parade nights | All nights** (owners and editors) – choose whether the grid shows only the parade
+- **Instructors** – the [instructor list](instructors).
+- **More › Reset this month**.
+- **Parade nights | All nights** – choose whether the grid shows only the parade
   nights (the default) or every day. It works without scripts.
 
 The trail above the month's name (**Planner › November 2026**) shows where you are; select
@@ -93,7 +92,7 @@ you have typed changes you want to keep.
 ## Moving activities to another date
 
 You can move a parade night's activities to a different date, for example when
-a session is rescheduled. Only owners and editors can.
+a session is rescheduled.
 
 **With the mouse:** each parade night has a handle (two columns of dots) beside
 its date. Drag it and drop it on any row of the date you want. You are asked to
@@ -121,7 +120,7 @@ What happens:
 Closures, weekend notes, the requirement tracker's categories and entries (and the [instructor list](instructors)) can all
 be changed after you add them. **Click the text** (or select **Edit**): it turns into boxes with a **tick** and a **cross**.
 Press the tick (or Enter) to save the change and the cross (or Escape) to leave it as it was. This works without scripts too.
-Each change is kept in the [history](#history). You can still **Delete** an entry.
+You can still **Delete** an entry.
 
 ## Closures
 
@@ -139,7 +138,7 @@ Enter the first and last date and a message, then select **Add closure**.
 
 ### Bank holidays
 
-When a month is made, it gets a one-day closure for each UK bank holiday in it, taken from the government's list. In [squadron settings](squadron-settings) an owner chooses which list the squadron follows (England and Wales, Scotland or Northern Ireland) or **None**. They are marked "(bank holiday)" in the Closures list. You can edit one (it then becomes your own and is never changed again) or delete it (it is not put back in that month). The list is fetched about once a month; if the government changes a date, the months not yet over are brought into line. Months already over are never changed, and a bank holiday is not added inside a closure you made.
+When a month is made, it gets a one-day closure for each UK bank holiday in it, taken from the government's list. In [squadron settings](squadron-settings) you choose which list the squadron follows (England and Wales, Scotland or Northern Ireland) or **None**. They are marked "(bank holiday)" in the Closures list. You can edit one (it then becomes your own and is never changed again) or delete it (it is not put back in that month). The list is fetched about once a month; if the government changes a date, the months not yet over are brought into line. Months already over are never changed, and a bank holiday is not added inside a closure you made.
 
 ## Copying an earlier month
 
@@ -168,7 +167,7 @@ You are asked to confirm first, and **Cancel** changes nothing.
 - Emptied: every activity and instructor box, each night's notes, the closures, the weekend
   entries and the requirements tracker (including the cadets' names).
 - Kept: the month itself, which nights are parade nights, uniform colours and any second halves.
-- It cannot be undone, so use **Export PDF** first if you want a copy. Only owners and editors can.
+- It cannot be undone, so use **Export PDF** first if you want a copy.
 - Months are never deleted; they stay in your list.
 
 ## Suggestions and warnings in the grid
@@ -177,18 +176,3 @@ Activity boxes suggest the [built-in and your own activities](activities). Instr
 
 ## Who can do what
 
-Viewers can open a programme, its History and its PDF, but do not see the editing forms. Editors and owners can change everything on this page. See [roles and invites](roles-and-invites).
-
-## History and restoring
-
-There is no draft or final status: every programme is live for your squadron (**Publish** only decides whether it is also shown at the squadron's [public link](public-sharing)). Instead the planner keeps a **version**
-every time the programme is saved, reset, restored, or changed in any other way (closures, weekend
-notes, the tracker, second halves and so on). Select **History** in a programme's menu bar to see the
-newest first: the version number, the date and time (UTC), who made the change and what it was.
-Identical consecutive versions are kept once, and the newest 200 are kept.
-
-Each version lists what it changed from the one before, in words, for example "Changed uniform for 17 Nov from Blue to Working dress", "Changed activity on 10 Nov (First Class) from “Drill” to “Shooting”", "Added closure 22 Dec to 26 Dec" or "Added a second part on 10 Nov". A version with a lot of changes lists the first eight and says how many more there were. Requirement entries are counted, never named ("Changed the entries in “Fitness” (1 added, 0 removed)"), because everyone in the squadron can read the history.
-
-Editors and owners can **Restore** any version after a confirmation page. Restoring is itself saved as
-a new version, so it can be undone by restoring the one before. A restored programme is fitted to the
-squadron's current classifications. There is no preview.

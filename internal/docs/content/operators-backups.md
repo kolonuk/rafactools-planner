@@ -27,7 +27,7 @@ Either of these gives a consistent copy:
   site is running.
 
 Store copies somewhere other than the server, and protect them: they contain
-email addresses, password hashes and cadets' names.
+usernames, password hashes and cadets' names.
 
 ## Restoring
 
@@ -37,7 +37,7 @@ before you need one.
 
 ## Removing someone's data
 
-Owners can do this themselves in [squadron settings](squadron-settings): **Remove**
+Members can do this themselves in [squadron settings](squadron-settings): **Remove**
 a member, or **Delete this squadron** to remove every member, programme, tracker entry,
 instructor and log entry. That is the preferred route, because it cannot leave
 half-deleted data behind.

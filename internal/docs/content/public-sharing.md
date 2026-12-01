@@ -7,11 +7,11 @@ audience: admin
 # Public link and calendar
 
 A squadron can share its programme with people who do not have a login, such as cadets and
-parents. Nothing is shared until an owner makes a public link **and** an editor publishes a month.
+parents. Nothing is shared until a member makes a public link **and** a month is published.
 
-## Make the public link (owners)
+## Make the public link
 
-1. Publishing a month (below) makes the link for you if there is none or it has expired. Owners can also make or renew it any time: open [Squadron](squadron-settings), find **Public link and calendar** and select **Make a public link** or **Make a new link**.
+1. Publishing a month (below) makes the link for you if there is none or it has expired. You can also make or renew it any time: open [Squadron](squadron-settings), find **Public link and calendar** and select **Make a public link** or **Make a new link**.
 2. The page shows the calendar address.
 3. The link works for **one month**. Select **Make a new link** whenever you need one. A new
    link replaces the old one straight away, so anyone with the old address must be given the new one.
@@ -19,7 +19,7 @@ parents. Nothing is shared until an owner makes a public link **and** an editor 
 Treat the link like a password for what it shows: anyone who has it can see the published months.
 It is not listed anywhere and search engines are asked to ignore it.
 
-## Publish a month (editors and owners)
+## Publish a month
 
 Open the month and choose **Publish** in its menu bar (or **Publish** beside the month in the list of months). Choose **Unpublish** to take it down again. Once a month is published its page shows a **Public link** panel with the calendar, PDF and PNG addresses and a QR code. A month that is not published is never shared, even if the
 link is known. Changes you save to a published month appear at the link straight away.
@@ -40,10 +40,6 @@ link is known. Changes you save to a published month appear at the link straight
 The PDF and PNG addresses are `.../share/<link>/2026-11.pdf` and `.../2026-11.png` (year and month),
 and the calendar's description links to the PDF. All of them stop working when the link expires.
 
-## A week's warning
-
-When the public link has a week or less to run, the owners and editors with a confirmed address are emailed once, saying when it ends and where to make a new link. A renewed link has a new end date, so it is announced again in its last week.
-
 ## The QR code
 
 While the squadron has a working public link, the PDF and PNG of every published month end with a QR code for the calendar,
@@ -54,7 +50,7 @@ stops working**, so reprint after renewing.
 ## What is never shared
 
 Cadet names and the requirements tracker, notes on a night, instructor names in the calendar,
-history, members and any unpublished month. The PDF does show the instructor boxes of the grid, as
+members and any unpublished month. The PDF does show the instructor boxes of the grid, as
 the paper programme does, so leave names out of those boxes if you do not want them public.
 
 ## One calendar for the whole squadron
@@ -79,7 +75,7 @@ every few hours, so this is only reached by something misbehaving.
 ## Files are kept until the month changes
 
 The planner keeps each PDF and PNG it has made and sends the saved copy until something in the month
-changes (a save, a move, a restore, a reset, a closure, a settings change or a new link). The next request after
+changes (a save, a move, a reset, a closure, a settings change or a new link). The next request after
 a change makes a new file, so you never get an out-of-date PDF.
 
 ## When the link has expired

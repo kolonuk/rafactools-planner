@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The site is set up once, with one squadron; the tests then run in order against it.
-const email = "oc.4321@rafac.mod.gov.uk";
+const username = "oc.4321";
 const password = "a long enough password";
 
 test.describe.configure({ mode: "serial" });
@@ -29,11 +29,11 @@ test.beforeAll(async ({ browser }) => {
   await page.fill("input[name=squadron_number]", "4321");
   await page.fill("input[name=squadron_name]", "4321 (Test Town) Squadron");
   await page.fill("input[name=display_name]", "Fg Off Test");
-  await page.fill("input[name=email]", email);
+  await page.fill("input[name=username]", username);
   await page.fill("input[name=password]", password);
   await page.click("button[type=submit]");
   await page.goto("/login");
-  await page.fill("input[name=email]", email);
+  await page.fill("input[name=username]", username);
   await page.fill("input[name=password]", password);
   await page.click('button:has-text("Log in")');
   await expect(page.locator("h1").first()).toBeVisible();

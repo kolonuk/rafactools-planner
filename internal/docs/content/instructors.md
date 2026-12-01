@@ -16,7 +16,7 @@ any name instead: the suggestions are a convenience, not a restriction.
 2. The people in your squadron's **instructor list** (below), written with their rank,
    for example `Fg Off Smith`.
 3. Every **member** of your squadron, by the name they have set for themselves (see
-   [your name](#your-name)) or, if they have not set one, their email address.
+   [your name](#your-name)) or, if they have not set one, their username.
 
 A name that would appear more than once is only suggested once.
 
@@ -24,13 +24,12 @@ A name that would appear more than once is only suggested once.
 
 The top of the **Instructors** page lists every active member of the squadron as a **fixed
 entry**. They cannot be edited or removed here, because they come from the squadron's members:
-the person changes their name under *Your details*, and owners manage members in
-[squadron settings](squadron-settings). Inactive members are not listed. People who have a
-login can be given their name when they create the first account or accept an invitation.
+the person changes their name under *Your details*, and members are managed in
+[squadron settings](squadron-settings). Inactive members are not listed. People can give their name when they create the first account or join.
 
 ## The instructor list
 
-Owners and editors can keep the list. Open **Instructors** in the menu bar of a programme (owners
+Anyone in the squadron can keep the list. Open **Instructors** in the menu bar of a programme (you
 can also use the link at the top of the **Squadron** page).
 
 - **Add someone:** enter their **Name** (required, up to 80 characters) and optionally
@@ -44,19 +43,17 @@ can also use the link at the top of the **Squadron** page).
 - A list holds up to 200 people.
 
 The list is for staff who do not need a login, so it holds **only a name and a rank**:
-no email address or phone number. It is only visible to your squadron's owners and
-editors, and only your own squadron's list is ever shown to you.
+no username or phone number. It is only visible to your squadron's members.
 
 ## Your name
 
-Everyone who is signed in, including viewers, can set the name shown for them. Select
-your name or email in the top bar to open **Your details**, type your name (up to 80
-characters) and select **Save**. Leave it blank to show your email address instead.
+Everyone who is signed in can set the name shown for them. Select
+your name or username in the top bar to open **Your details**, type your name (up to 80
+characters) and select **Save**. Leave it blank to show your username instead.
 
 Your name appears in the members table in [squadron settings](squadron-settings) next to
-your email address, and as a suggestion in the grid's Instructor boxes.
+your username, and as a suggestion in the grid's Instructor boxes.
 
 ## Related
 
 - [Programmes](programmes) describes the grid.
-- [Roles and invites](roles-and-invites) explains who can do what.

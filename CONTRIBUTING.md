@@ -10,16 +10,14 @@ what the app does, see the [README](README.md).
 - **Storage**: SQLite (`modernc.org/sqlite`, pure Go, no CGO), one file kept on
   a volume. Migrations are embedded SQL files applied on start-up
   (`internal/db`).
-- **Sign-in**: email and password (bcrypt), server-side sessions in the
+- **Sign-in**: username and password (bcrypt), server-side sessions in the
   database with an HTTP-only cookie, and CSRF protection. See `internal/auth`.
-- **Email**: SMTP (`internal/mail`) for verification, invite and password-reset
-  emails. With no SMTP configured, links are logged to the console instead.
-  That is fine for development and not for a real site.
+  There is no email: members join through a secret link.
 - **PDF export**: `internal/pdfgen`, using `github.com/go-pdf/fpdf`. It is
   checked against the made-up examples in `examples/pdfs/` (regenerate them with
   `go run ./cmd/genexamples`). See `.claude/skills/pdf-fidelity` before changing
   it.
-- **Help pages**: `internal/docs` renders embedded, versioned Markdown
+- **Help pages**: `internal/docs` renders embedded Markdown
   (`goldmark`, raw HTML disabled) inside the app layout. The pages are in
   `internal/docs/content/`; the authoring rules are in
   `.claude/skills/docs/SKILL.md`.
@@ -40,8 +38,7 @@ cp .env.template .env      # fill in SESSION_KEY at minimum
 docker compose up --build
 ```
 
-The app is on <http://localhost:8080> and Mailpit, which catches outgoing mail,
-is on <http://localhost:8025>.
+The app is on <http://localhost:8080>.
 
 ## Checks to run before you commit
 
@@ -49,32 +46,25 @@ The `lint` skill (`.claude/skills/lint/SKILL.md`) lists the full set: actionlint
 for workflow files, `gofmt`, `go build`, `go vet`, `go test` and `govulncheck`.
 Browser tests are in `e2e/`.
 
-## Branches and releases
+## Branches and checks
 
-Work happens on `main`; there are no other long-lived branches and no promotion steps. Do not force-push.
-The process is in `.claude/skills/promote/SKILL.md`.
+Work happens on `main`: there are no other branches. Do not force-push. The process is in `.claude/skills/promote/SKILL.md`.
 
-Every push or pull request runs `.github/workflows/ci.yml`: build, vet, tests, formatting,
-`govulncheck`, a Trivy scan and CodeQL. After the checks pass, a push to `main` builds the
-container image. The image is smoke-tested against `/health`, scanned with Trivy and pushed to GHCR
-with an immutable `main-<short-sha>` tag (there is no `latest` tag).
-
-This repository stops at the image. Running it (the host, TLS, secrets such as `SESSION_KEY`,
-redeploying) is up to whoever hosts it. The "Run your own copy" help page lists what the image
-needs.
+Every push runs `.github/workflows/ci.yml`: build, vet, tests, formatting, `govulncheck`, a Trivy scan and CodeQL. The
+container image is built only to check that it starts and answers at `/health` and has no known serious vulnerabilities;
+nothing is published.
 
 ## Repository layout
 
 ```
 cmd/server/          the app's entry point
-cmd/devtools/        release, docs and GitHub-setup helpers
+cmd/devtools/        HTML validation and GitHub-setup helpers
 cmd/genexamples/     regenerates examples/pdfs/ from made-up data
 internal/
-  auth/              first-account setup, invites, sign-in, sessions, CSRF
+  auth/              first-account setup, join links, sign-in, sessions, CSRF
   config/            settings read from the environment
   db/                SQLite and the embedded migrations
   docs/              the in-app help pages and their content
-  mail/              SMTP sender
   programme/         the programme model and its storage
   pdfgen/            PDF rendering
   web/               routes, handlers, templates, static files

@@ -10,8 +10,7 @@ For whoever runs the site.
 
 ## Trying it locally
 
-`docker compose up` starts the planner on port 8080 and a mail catcher (Mailpit) on
-port 8025. The steps are in [run your own copy](run-your-own#try-it-on-your-own-computer).
+`docker compose up` starts the planner on port 8080. The steps are in [run your own copy](run-your-own).
 
 ## The container
 
@@ -29,7 +28,7 @@ stuck or unreadable database takes the container out of service instead of looki
 
 ## Pages that need no sign-in
 
-Besides `/health`, these are public: the login, setup, forgot-password pages, the
+Besides `/health`, these are public: the login, setup and join pages, the
 help pages under `/docs` (what you are reading), and the site's static files. If you put another
 login in front of the planner (for example at the proxy), exempt `/docs` and `/health` if you want
 the help and health checks to keep working for people and tools that are not signed in. The help

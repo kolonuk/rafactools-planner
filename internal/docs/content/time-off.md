@@ -6,11 +6,11 @@ audience: user
 ---
 # Time off
 
-The **Time off** list (the link in the top bar) shows when instructors and other staff are away. Everyone in the squadron can see it, including viewers. It is there so that whoever plans a month does not put someone on a night they cannot do.
+The **Time off** list (the link in the top bar) shows when instructors and other staff are away. Everyone in the squadron can see it. It is there so that whoever plans a month does not put someone on a night they cannot do.
 
 ## Adding time off
 
-- **Everyone** with a login, viewers included, can add time off for anyone: enter the first and last day and, if you want, a note such as "course". The name starts as your own; type another, or pick one from the suggestions (the instructor list and the members). Use the name the way it appears in the grid's Instructor boxes.
+- **Everyone** with a login can add time off for anyone: enter the first and last day and, if you want, a note such as "course". The name starts as your own; type another, or pick one from the suggestions (the instructor list and the members). Use the name the way it appears in the grid's Instructor boxes.
 - The last day must be on or after the first, and an entry can cover at most 366 days. A squadron can hold at most 1,000 entries, so delete old ones; the list only shows time off that has not finished yet.
 
 ## Changing it

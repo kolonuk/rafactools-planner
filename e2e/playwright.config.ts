@@ -38,8 +38,6 @@ export default defineConfig({
       DB_PATH: resolve(scratch, "e2e.db"),
       SESSION_KEY: "e2e-session-key-e2e-session-key-0123456789",
       COOKIE_SECURE: "false",
-      SKIP_EMAIL_VERIFICATION: "true",
-      ALLOW_LOG_MAIL: "true",
     },
   },
 });

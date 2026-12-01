@@ -52,11 +52,8 @@ go run ./cmd/devtools validate-html   # needs Node: it runs html-validate throug
 ## 3c. Docs
 
 ```sh
-go test ./internal/docs ./internal/web -count=1   # validity, links, versions, routes
+go test ./internal/docs ./internal/web -count=1   # page validity, links, routes
 ```
-
-For a PR, also run `go run ./cmd/devtools docs-check` with `BASE`, `HEAD` (commit hashes) and
-`PR_BODY` set (see `.claude/skills/docs/SKILL.md`).
 
 ## 4. Known-vulnerability scan
 
@@ -69,7 +66,7 @@ docker run --rm -v "$PWD":/app -w /app golang:1.26-alpine sh -c \
 
 Before pushing a change that touches `cmd/`, `internal/`, or the Dockerfile,
 build the real production image and hit `/health` — this is what the image
-jobs in `ci.yml` do, and it has caught issues (e.g. a missing writable `/data` dir on
+check in `ci.yml` does, and it has caught issues (e.g. a missing writable `/data` dir on
 the distroless final stage) that `go build` alone did not:
 
 ```sh
