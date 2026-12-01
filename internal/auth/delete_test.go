@@ -38,7 +38,7 @@ func TestDeleteSquadronGuards(t *testing.T) {
 	if err := svc.DeleteSquadron(sqA, ownerID, "ownerpassword1", "1234"); err != nil {
 		t.Fatal(err)
 	}
-	for table, where := range map[string]string{"squadrons": "id", "users": "squadron_id", "invites": "squadron_id", "audit_log": "squadron_id"} {
+	for table, where := range map[string]string{"squadrons": "id", "users": "squadron_id", "join_links": "squadron_id", "audit_log": "squadron_id"} {
 		svc.db.QueryRow(`SELECT COUNT(*) FROM `+table+` WHERE `+where+` = ?`, sqA).Scan(&n)
 		if n != 0 {
 			t.Errorf("%s: %d rows left for the deleted squadron", table, n)

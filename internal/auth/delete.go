@@ -12,7 +12,7 @@ import (
 var ErrCannotDeleteHome = errors.New("that squadron cannot be deleted")
 
 // DeleteSquadron permanently removes a squadron and everything under it:
-// members, sign-in sessions, invites, programmes (with closures, weekend notes
+// members, sign-in sessions, programmes (with closures, weekend notes
 // and the requirements tracker with its cadets' names), instructors and its
 // security log. The foreign keys' cascades do the work, in one statement, so
 // nothing is left behind. It needs the acting owner's password and the
