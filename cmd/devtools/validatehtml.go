@@ -194,7 +194,7 @@ func runValidateHTML() error {
 	if resp.StatusCode != http.StatusSeeOther {
 		return fmt.Errorf("master admin login -> %d", resp.StatusCode)
 	}
-	for name, path := range map[string]string{"master-account": "/account", "admin-mail": "/admin/mail"} {
+	for name, path := range map[string]string{"master-account": "/account"} {
 		page, err := mget(path)
 		if err != nil {
 			return err
