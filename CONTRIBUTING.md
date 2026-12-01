@@ -46,39 +46,6 @@ The `lint` skill (`.claude/skills/lint/SKILL.md`) lists the full set: actionlint
 for workflow files, `gofmt`, `go build`, `go vet`, `go test` and `govulncheck`.
 Browser tests are in `e2e/`.
 
-## Branches and checks
-
-Work happens on `main`: there are no other branches. Do not force-push.
-
-Every push runs `.github/workflows/ci.yml`: build, vet, tests, formatting, `govulncheck`, a Trivy scan and CodeQL. The
-container image is built only to check that it starts and answers at `/health` and has no known serious vulnerabilities;
-nothing is published.
-
-## Repository layout
-
-```
-cmd/server/          the app's entry point
-cmd/devtools/        HTML validation and GitHub-setup helpers
-cmd/genexamples/     regenerates examples/pdfs/ from made-up data
-internal/
-  auth/              first-account setup, join links, sign-in, sessions, CSRF
-  config/            settings read from the environment
-  db/                SQLite and the embedded migrations
-  docs/              the in-app help pages and their content
-  programme/         the programme model and its storage
-  pdfgen/            PDF rendering
-  web/               routes, handlers, templates, static files
-examples/pdfs/       example programmes (made-up data)
-e2e/                 browser tests
-.claude/skills/      working notes: lint, docs, PDF checks
-```
-
-## Data you must never commit
-
-Never commit a real squadron programme, or real cadet or staff names. The
-example PDFs are made up for this reason, and real names were removed from this
-repository's history once already.
-
 ## What is planned
 
 See [TODO.md](TODO.md).
