@@ -1,75 +1,28 @@
 # TODO
 
-What is planned for the RAFACTools Planner. Ideas and pull requests are welcome:
-open an issue on GitHub first if you want to talk an item through. Anything done
-is deleted, not ticked; `CHANGELOG.md` and git history are the record.
-
-## Priorities
-
-Every item carries a priority tag. Work top-down through the tags, not the sections:
-
-- **P1 security**: protects data, accounts and the deployment. Do first.
-- **P2 helpful feature**: new capability that saves people real work.
-- **P3 usability**: makes existing screens easier or fixes rough edges.
-- **P4 nicety**: nice to have; only when nothing above is waiting.
-
-Find them with `grep -n "P1 security" TODO.md` (and so on). Items marked "needs a
-human" or "later" are blocked on someone else or on a decision, whatever their tag.
-
 ## Next up (to be triaged)
 
-
-- [ ] **[P4 nicety]** **Public-repo tidy-up.** Re-read the in-app help pages (`run-your-own`, `about-these-docs`)
+- **[P4 nicety]** **Public-repo tidy-up.** Re-read the in-app help pages (`run-your-own`, `about-these-docs`)
   and the `.claude/skills` notes for wording that assumes a private project or a particular
   host, and make them neutral. Edit the `next` docs; released snapshots stay as published.
 
-- [ ] **[P3 usability]** **Lift the JavaScript restriction and review reactive features.** The
-  README still says "no JS framework" and "pages should still work without script where
-  reasonable". Remove that restriction (keep the CSP `script-src 'self'`, no inline script, no
-  third-party or `eval`), update the README, `docs` skill and lint skill wording, then review
-  which screens would be better with TypeScript (live validation, inline edit, drag and drop,
-  partial refresh) and add the worthwhile ones as items.
-
-## The app and its image
-
-This repository builds the app and its container image and stops there. Hosting,
-TLS, secrets and redeploying belong to whoever runs the image (the docs page
-"Run your own copy" says what the image needs), so they are not tracked here.
-
-- [ ] **[P4 nicety]** **Later: version check.** Two parts, to be done together, not yet:
-  1. A repo skill (`.claude/skills/version-check`) saying when and how the
-     version must change (what counts as a user-visible change, how the
-     `1.<N>` release scheme and the docs `since:`/`changed:` notes relate), so it is
-     checked before a PR is opened.
-  2. A GitHub Actions workflow, run on pull requests, that reads the version
-     the PR submits and compares it with the version on `main`, failing when it
-     is unchanged or goes backwards where a change is expected (and passing for
-     docs-only or CI-only PRs as the skill defines). Written in Go like the
-     other tooling (a `devtools` subcommand), run by the workflow, with tests.
-     Decide first, and ask the owner: where the version lives in the repo
-     today: it is now taken at build time from the newest docs snapshot.
-
 ## Bugs and rough edges
 
-- [ ] **[P4 nicety]** **PDF:** multi-week closures and weekend events aren't true merged
+- **[P4 nicety]** **PDF:** multi-week closures and weekend events aren't true merged
   cells, and long words break mid-word in the Weekends column. Compare
   against `examples/pdfs/` after any `internal/pdfgen` change (see the
   `pdf-fidelity` skill).
-- [ ] **[P3 usability]** **More site settings on the website.** The Email settings page
-  (database over environment, encrypted password, test button) is built for mail only.
-  Also: a "mail not set up" mode that lets the master admin sign in
-  and configure mail on a brand-new site without `ALLOW_LOG_MAIL`.
 
-- [ ] **[P4 nicety]** **Squadron crest/logo image** in the PDF header. The website link is done;
+- **[P4 nicety]** **Squadron crest/logo image** in the PDF header. The website link is done;
   an image needs a first upload path (storage plus an upload form), which the
   app does not have yet.
 
 ## Planned improvements to existing screens
 
-- [ ] **[P3 usability]** **Reorder rows within a night / requirement entries:** moving a night's
+- **[P3 usability]** **Reorder rows within a night / requirement entries:** moving a night's
   activities to another date is done (drag or the Move control). Reordering
   requirement categories and entries is not; reuse the same pattern.
-- [ ] **[P3 usability]** **Clearer classification grouping:** an explicit "these classes do the
+- **[P3 usability]** **Clearer classification grouping:** an explicit "these classes do the
   same thing" control instead of typing identical text to merge cells.
 
 ## Feature ideas
@@ -82,34 +35,3 @@ Roughly ordered by value for the effort.
    button that drops it into a day.
 2. **[P3 usability]** **Duty rota and clash warning:** time off is recorded and warned about in the grid;
    still to do is a warning when the same person is on two things at once.
-3. **[P3 usability]** **Audit trail:** "last edited by X at Y" on each programme, and an
-    optional change log.
-4. **[P3 usability]** **Documentation, next steps.** The versioned in-app docs exist
-    (`/docs`, see `.claude/skills/docs/SKILL.md`). Still to do: add pages for
-    each feature on this list as it is built; releases are cut by the pipeline on test (`devtools release`);
-    the first one (1.9) exists, so the version selector and compare view have something to compare;
-    link relevant screens to their help page; images/screenshots
-    (not supported yet); in-docs search (a first-party script is now allowed).
-
-### Missing features spotted along the way
-
-Small gaps found while building and reviewing; each is a candidate to pick up.
-
-- **[P4 nicety]** **Print-friendly programme page** (the PDF covers most of this).
-- **[P3 usability]** **Search** across programmes for an activity or a cadet's name.
-- **[P4 nicety]** **Last-seen / last-edited** on the dashboard, to spot stale programmes.
-
-## Reference
-
-`examples/pdfs/` holds synthetic PDFs from `cmd/genexamples` (fabricated
-data). Never commit a real squadron programme; real cadet and staff names were
-scrubbed from this repo's history once already.
-
-## Master admin: still to do
-
-The account, the squadron switcher (read-only), the banner and the audit log
-lines are built and tested. What is left, and why it is not done here:
-
-- [ ] **[P3 usability]** **Let the master admin act as an editor or owner** in a squadron when
-  helping fix something (today it is strictly read-only, on purpose). If added,
-  make it an explicit second step with its own audit line.
