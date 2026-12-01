@@ -5,7 +5,7 @@ description: Run this repo's full local lint/build/test suite (actionlint for Gi
 
 # Local preflight checks
 
-After these pass, see the `promote` skill for how a change gets out.
+After these pass, commit and push to `main`: there are no other branches and no pull requests.
 
 Run these, in order, and fix any failure before committing or pushing.
 

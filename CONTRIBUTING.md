@@ -48,7 +48,7 @@ Browser tests are in `e2e/`.
 
 ## Branches and checks
 
-Work happens on `main`: there are no other branches. Do not force-push. The process is in `.claude/skills/promote/SKILL.md`.
+Work happens on `main`: there are no other branches. Do not force-push.
 
 Every push runs `.github/workflows/ci.yml`: build, vet, tests, formatting, `govulncheck`, a Trivy scan and CodeQL. The
 container image is built only to check that it starts and answers at `/health` and has no known serious vulnerabilities;
@@ -70,7 +70,7 @@ internal/
   web/               routes, handlers, templates, static files
 examples/pdfs/       example programmes (made-up data)
 e2e/                 browser tests
-.claude/skills/      working notes: lint, docs, PDF checks, and how to promote a change
+.claude/skills/      working notes: lint, docs, PDF checks
 ```
 
 ## Data you must never commit
