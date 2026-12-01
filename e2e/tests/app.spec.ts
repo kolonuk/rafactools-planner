@@ -153,10 +153,12 @@ test("a closure locks the dates it covers in the grid", async () => {
   const day = parade[0];
   const dateIso = await page.locator(`tr[data-day="${day}"]`).first().getAttribute("data-date");
   expect(dateIso, "rows carry their ISO date").toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await page.fill('input[name="start_date"]', dateIso!);
-  await page.fill('input[name="end_date"]', dateIso!);
-  await page.fill('input[name="message"]', "Stand-down");
-  await page.click('button:has-text("Add closure")');
+  // The page may already hold closures (bank holidays) whose edit boxes are hidden: use the add form.
+  const add = page.locator('form.inline-form:has(button:has-text("Add closure"))');
+  await add.locator('input[name="start_date"]').fill(dateIso!);
+  await add.locator('input[name="end_date"]').fill(dateIso!);
+  await add.locator('input[name="message"]').fill("Stand-down");
+  await add.locator('button:has-text("Add closure")').click();
   const closed = page.locator(`tr.closed-row[data-day="${day}"]`);
   await expect(closed).toContainText("Closed");
   await expect(closed).toContainText("Stand-down");

@@ -186,7 +186,7 @@ func runValidateHTML() error {
 	if m == nil {
 		return fmt.Errorf("no csrf token on /login")
 	}
-	resp, err = mclient.PostForm(srv.URL+"/login", url.Values{"csrf": {m[1]}, "email": {"master@example.org"}, "password": {masterPW}})
+	resp, err = mclient.PostForm(srv.URL+"/login", url.Values{"csrf": {m[1]}, "username": {"master@example.org"}, "password": {masterPW}})
 	if err != nil {
 		return err
 	}

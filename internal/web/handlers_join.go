@@ -42,7 +42,8 @@ func (s *server) joinLinkCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, "join_link", "Join link", map[string]any{
 		"Link": link,
-		"QR":   template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(png)),
+		// A PNG the server just made from the join link, so it is safe as an image address.
+		"QR": template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(png)), // #nosec G203
 	})
 }
 
